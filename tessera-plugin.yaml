@@ -1,6 +1,6 @@
 # Tessera Cinema: a TMDB catalogue with a Home Assistant playback handoff.
 id: tessera_cinema
-version: 0.1.0
+version: 0.2.0
 api: "0.15"
 icon: movie-open
 maintainer: neos1234
