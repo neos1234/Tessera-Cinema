@@ -37,3 +37,11 @@ jobs:
         run: python upstream/tools/preview.py --setup
       - name: Compile and render plugin on the official bench
         run: python upstream/tools/preview.py upstream/plugins/tessera_cinema
+      - name: Upload preview bench render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tessera-cinema-preview
+          path: upstream/plugins/tessera_cinema/.preview/
+          if-no-files-found: warn
+          retention-days: 14
