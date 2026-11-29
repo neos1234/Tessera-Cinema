@@ -1,0 +1,16 @@
+name: Filmix protocol tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile protocol tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -I. tests/test_filmix_protocol.cpp -o /tmp/filmix_protocol_test
+      - name: Run protocol tests
+        run: /tmp/filmix_protocol_test

@@ -1,34 +1,39 @@
-# Tessera Cinema
+# Filmix for Tessera
 
-A portrait-first movie catalogue and search tile for Tessera and Home Assistant.
+A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; this repository is the standalone source used by Tessera's **Add with a link** flow.
 
-## First implementation
+## What runs where
 
-- Browse popular, now-playing and upcoming TMDB lists.
-- Search TMDB by a title entered in the search tile's settings.
-- Show one poster at a time. Tap the left third to go back, the right third to go forward, and the centre to request playback.
-- The player and playback script are selected dynamically in tile settings through Home Assistant entity pickers. No entity IDs are hardcoded in firmware.
-- On a centre tap, the plugin calls the selected script with `tmdb_id`, `film_title` and `player_entity` variables.
+- Filmix sign-in, search, catalogue browsing, title/player-data requests, translations, series entries, quality parsing and stream URL resolution run on the JC4880P443 panel.
+- The Filmix username and password are entered on the panel. The password is masked, sent only for the sign-in request and is not stored in NVS or logged. Session cookies are kept in RAM.
+- Home Assistant is used only to enumerate available `media_player` entities and to send play, pause and stop actions to the selected player.
+- No Filmix credentials or session cookies are sent to Home Assistant. No Filmix proxy or separate server is used.
 
-## Set up
+## Install through Tessera
 
-1. Add this repository to Tessera using **Plugins → Add with a link**.
-2. Enter a TMDB API key when prompted.
-3. Add a `catalogue` tile to browse TMDB lists, or a `search` tile to search by title.
-4. In tile settings, select the Android TV / Google TV / DLNA `media_player` and a Home Assistant playback script.
+1. Open Tessera in Home Assistant and go to **Plugins**.
+2. Choose **Add with a link**.
+3. Enter `https://github.com/neos1234/Tessera-Cinema`.
+4. Select the JC4880P443 screen and apply. Tessera builds the plugin into that screen's firmware.
+5. Open the Filmix card on the panel and enter your Filmix account details there.
 
-The selected Home Assistant script must accept the variables above, resolve the requested film through a provider integration you are authorized to use, and call `media_player.play_media` with a direct, compatible media URL.
+This repository currently provides its default branch as a test source. A published GitHub release and a community-list entry can be added after the plugin has been validated on the actual screen.
 
-A Filmix website or login URL is not itself a DLNA stream. This plugin deliberately does not scrape account pages, store Filmix credentials, or claim that a web page is playable. Actual playback depends on the configured Home Assistant integration/script and the receiver's supported formats.
+## Compatibility and status
 
-## Portrait layout
+- Target: JC4880P443, portrait 480×800.
+- Manifest API: `0.29` (Tessera dev app/firmware API). It will not install on a release build whose plugin API is older.
+- GitHub Actions firmware build #32 completed successfully in the source firmware repository. That confirms compilation for JC4880P443, not real-device login or playback.
+- The Filmix website protocol, credentials flow and receiver compatibility still require testing on the physical panel and target media players.
 
-The tile adapts to Tessera's supplied tile dimensions and is intended for a portrait 480×800 screen. Screen orientation and grid are configured in Tessera, not hardcoded in the plugin.
+## Security and privacy
 
-## Privacy
+Credentials are accepted only in the panel UI. The password is cleared from the input after the login request is started; the client does not persist it. Session cookies and resolved stream URLs are kept in panel RAM. HTTPS requests are bounded and redirects are restricted to the same Filmix origin. Home Assistant receives only media-player state enumeration and the selected playback/control actions.
 
-The Tessera app fetches movie metadata from TMDB using the API key entered as a secret. Poster images are fetched from TMDB's image host. When the centre of a poster is tapped, the plugin sends the selected TMDB id, title and chosen player entity to the selected Home Assistant script. The script's own provider integrations may contact additional services; configure and review those separately.
+Filmix itself receives the sign-in credentials and subsequent requests from the panel. The selected media player receives the resolved stream URL when playback is started.
 
-## Current limitations
+## Development
 
-This initial version does not resolve Filmix streams itself. The playback script is an explicit bridge because Filmix account access does not guarantee a direct stream URL suitable for DLNA.
+The component is in `components/filmix/`. Protocol helper tests are in `tests/test_filmix_protocol.cpp` and run in the repository's GitHub Actions workflow.
+
+The native panel HTTP client is intentional for this project requirement: Filmix authentication and stream resolution must remain on the panel, not in Home Assistant. This differs from Tessera's usual plugin pattern in which network fetches are performed by the Home Assistant app; the code therefore needs to be built and tested against the target firmware, rather than represented as a normal manifest fetch.

@@ -1,23 +1,9 @@
-# Development notes
+# Filmix plugin development
 
-This repository contains a standalone Tessera plugin. Follow the upstream plugin contract and validate every release with the official tools.
+This repository contains the standalone Tessera plugin with id `filmix`.
 
-## Authoritative references
-
-- Plugin authoring guide: https://github.com/MaxGramser/tessera-plugins/blob/main/AGENTS.md
-- Plugin docs: https://github.com/MaxGramser/tessera-plugins/tree/main/docs
-- Plugin template: https://github.com/MaxGramser/tessera-plugins/tree/main/template
-- Existing Cinema catalogue example: https://github.com/MaxGramser/tessera-plugins/tree/main/plugins/cinema
-- Tessera firmware/API: https://github.com/MaxGramser/homeassistant_espscreen
-
-Read upstream `AGENTS.md` and the relevant docs before changing the manifest or C++ API. Do not invent Tessera API calls or manifest fields. Run the upstream `tools/check.py` and `tools/preview.py` against a local checkout before calling the plugin buildable.
-
-## Project-specific requirements
-
-- Plugin id: `tessera_cinema` (distinct from Tessera's built-in `cinema` plugin).
-- Portrait-first layout for the 480×800 target; still handle smaller tile sizes and boards without picture support.
-- All Home Assistant entities must be selected through manifest entity options. Never hardcode a user's `media_player.*` or `script.*` entity id.
-- Tessera is the catalogue UI, not an Android TV app. Playback handoff goes through Home Assistant services to a user-selected player.
-- Never assume a Filmix page/login URL is a playable DLNA stream. Playback needs a compatible, authorized direct media URL. Keep stream resolution in a user-configured Home Assistant integration/script, not in firmware.
-- Keep secrets out of firmware, logs, manifests, and committed files. Use Tessera secret inputs only where appropriate.
-- Preserve upstream copyright and license notices when adapting code; check source license before copying files.
+- Follow the upstream plugin format documented at https://github.com/MaxGramser/tessera-plugins/blob/main/AGENTS.md.
+- Keep Filmix authentication, catalogue requests and stream resolution on the panel. Do not move Filmix credentials or cookies into Home Assistant.
+- Home Assistant is limited to listing available `media_player` entities and sending playback/control actions.
+- Do not commit credentials, session cookies or real stream URLs.
+- A successful CI compile is not proof of working login or playback; verify on a physical JC4880P443 before calling it release-ready.

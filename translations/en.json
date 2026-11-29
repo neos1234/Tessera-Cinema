@@ -3,33 +3,27 @@
     "name": "English"
   },
   "screen": {
-    "waiting": "Loading films…",
-    "empty": "No films found",
-    "browse_hint": "Tap left/right to browse · centre to play",
-    "stale": "Showing saved catalogue · tap centre to play",
-    "choose_devices": "Choose a TV and playback script in tile settings",
-    "sent": "Playback request sent to Home Assistant",
-    "send_failed": "Could not send playback request"
+    "filmix.title": "Filmix",
+    "filmix.connecting": "Connecting to Filmix…",
+    "filmix.catalog_hint": "Choose a title or enter a search",
+    "filmix.login_hint": "Enter your account details",
+    "filmix.command_sent": "Command sent to player",
+    "filmix.play_failed": "Could not start playback",
+    "filmix.username": "Filmix username",
+    "filmix.password": "Filmix password",
+    "filmix.sign_in": "Sign in",
+    "filmix.query": "Film or series title",
+    "filmix.search": "Search",
+    "filmix.films": "Films",
+    "filmix.series": "Series",
+    "filmix.no_players": "Home Assistant returned no media_player entities",
+    "filmix.pause": "Pause / resume",
+    "filmix.stop": "Stop",
+    "filmix.settings_open": "Open Filmix"
   },
   "app": {
-    "name": "Tessera Cinema",
-    "summary": "Browse movie posters and send a selected film to your Home Assistant TV player.",
-    "tile_name": "Movie catalogue",
-    "tile_example": "Browse posters and play on TV",
-    "tmdb_key": "TMDB API key",
-    "tmdb_key_hint": "Create a free API key at themoviedb.org. The key is stored as a secret by Tessera.",
-    "list": "Catalogue",
-    "list_hint": "Choose which TMDB movie list to show.",
-    "list_popular": "Popular",
-    "list_now": "Now playing",
-    "list_upcoming": "Coming soon",
-    "player": "TV / media player",
-    "player_hint": "Choose the Android TV, Google TV or DLNA media_player entity.",
-    "playback_script": "Playback script",
-    "playback_script_hint": "Choose a Home Assistant script that resolves this film to a playable stream and sends it to the selected player.",
-    "search_tile_name": "Search films",
-    "search_tile_example": "Find a film by title",
-    "search_term": "Film title",
-    "search_term_hint": "Enter a title to search TMDB."
+    "name": "Filmix",
+    "summary": "Browse and play Filmix titles on the panel.",
+    "card_main": "Open Filmix"
   }
 }
