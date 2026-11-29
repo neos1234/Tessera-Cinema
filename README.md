@@ -1,31 +1,33 @@
 # Tessera Cinema
 
-A portrait-first movie catalogue and playback handoff plugin for Tessera + Home Assistant.
+A portrait-first movie catalogue tile for Tessera and Home Assistant.
 
-## What it will do
+## First implementation
 
-- Browse popular, new and upcoming films; search the catalogue.
-- Show posters, titles, release dates, ratings and film details.
-- Let the user choose the Home Assistant `media_player` entity in the tile settings (dynamic entity picker, never a hardcoded entity id).
-- Hand off playback to a compatible Android TV / Google TV / DLNA receiver through Home Assistant.
-- Fit a 480×800 portrait screen while adapting to the actual tile dimensions Tessera supplies.
+- Fetches popular, now-playing or upcoming movie metadata from TMDB.
+- Shows one poster at a time. Tap the left third to go back, the right third to go forward, and the centre to request playback.
+- The player and playback script are selected dynamically in the tile settings through Home Assistant entity pickers. No entity IDs are hardcoded in firmware.
+- On a centre tap, the plugin calls the selected script with `tmdb_id`, `film_title` and `player_entity` variables.
 
-## Important playback constraint
+## Set up
 
-A Filmix account or website page URL is not automatically a DLNA media URL. A receiver generally needs a compatible direct media URL and supported format. The plugin will use a user-configured Home Assistant integration/script as the playback bridge and must show a clear error when no playable URL is available. It will not pretend that a login or webpage URL is a stream.
+1. Add this repository to Tessera using **Plugins → Add with a link**.
+2. Enter a TMDB API key when prompted.
+3. Add a `catalogue` tile.
+4. In the tile settings, select the Android TV / Google TV / DLNA `media_player` and a Home Assistant playback script.
 
-## Tessera compatibility
+The selected Home Assistant script must accept the variables above, resolve the requested film through a provider integration you are authorized to use, and call `media_player.play_media` with a direct, compatible media URL.
 
-Tessera already has a built-in plugin named `cinema`, which shows TMDB cinema releases as poster cover-flow. It is not a Filmix catalogue or TV launcher. This project has its own id, `tessera_cinema`, and follows the official plugin contract documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [AGENTS.md](AGENTS.md).
+A Filmix website or login URL is not itself a DLNA stream. This plugin deliberately does not scrape account pages, store Filmix credentials, or claim that a web page is playable. Actual playback depends on the configured Home Assistant integration/script and the receiver's supported formats.
 
-## Development status
+## Portrait layout
 
-<badge>Scaffold</badge> Repository initialized; verified upstream API and plugin patterns documented. The actual component and playback flow are not implemented or build-tested yet.
+The tile adapts to Tessera's supplied tile dimensions and is intended for a portrait 480×800 screen. Screen orientation and grid are configured in Tessera, not hardcoded in the plugin.
 
-## Planned milestones
+## Privacy
 
-1. Implement a minimal manifest/component using the official template and current API.
-2. Build and render it with upstream `tools/check.py` and `tools/preview.py`.
-3. Add portrait catalogue UI and film details.
-4. Add dynamic player selection and Home Assistant playback handoff.
-5. Test a real compatible direct stream on the Android TV / DLNA receiver.
+The Tessera app fetches movie metadata from TMDB using the API key entered as a secret. Poster images are fetched from TMDB's image host. When the centre of a poster is tapped, the plugin sends the selected TMDB id, title and chosen player entity to the selected Home Assistant script. The script's own provider integrations may contact additional services; configure and review those separately.
+
+## Current limitations
+
+This initial version does not yet search arbitrary titles or resolve Filmix streams itself. The playback script is an explicit bridge because Filmix account access does not guarantee a direct stream URL suitable for DLNA.
