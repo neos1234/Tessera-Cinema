@@ -37,6 +37,19 @@ tiles:
                     { value: upcoming, label: list_upcoming }] }
       - { id: player, kind: entity, domains: [media_player], label: player, hint: player_hint }
       - { id: script, kind: entity, domains: [script], label: playback_script, hint: playback_script_hint }
+  - id: search
+    name: search_tile_name
+    icon: magnify
+    sizes: { min: 1x1, max: 4x4 }
+    memory: 1500
+    pictures: 1
+    data: search_films
+    example: search_tile_example
+    preview: { title: "{title}" }
+    options:
+      - { id: term, kind: text, label: search_term, hint: search_term_hint }
+      - { id: player, kind: entity, domains: [media_player], label: player, hint: player_hint }
+      - { id: script, kind: entity, domains: [script], label: playback_script, hint: playback_script_hint }
 
 fetch:
   - id: films
@@ -48,6 +61,16 @@ fetch:
         id: { path: id, as: number }
         title: title
         poster: poster_path
-        date: { path: release_date, as: epoch }
+        rating: { path: vote_average, as: number }
+      limit: 20
+  - id: search_films
+    url: https://api.themoviedb.org/3/search/movie?query={term}&language=ru-RU&page=1&api_key={tmdb_key}
+    every: 6h
+    map:
+      items: "$.results[*]"
+      fields:
+        id: { path: id, as: number }
+        title: title
+        poster: poster_path
         rating: { path: vote_average, as: number }
       limit: 20
