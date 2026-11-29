@@ -1,0 +1,17 @@
+# Catalogue sample data for the official Tessera preview bench.
+tiles:
+  - tile: catalogue
+    name: Popular films
+    options: { list: popular, player: media_player.living_room_tv, script: script.play_film_on_tv }
+    sizes: [2x2, 3x2, 4x3, 2x3]
+
+answers:
+  films:
+    results:
+      - { id: 693134, title: "Dune: Part Two", poster_path: /1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg, release_date: "2024-02-27", vote_average: 8.2 }
+      - { id: 872585, title: "Oppenheimer", poster_path: /ptpr0kGAckfQkJeJIt8st5dglvd.jpg, release_date: "2023-07-19", vote_average: 8.1 }
+      - { id: 667538, title: "Transformers: Rise of the Beasts", poster_path: /gPbM0MK8CP8A 荃.jpg, release_date: "2023-06-06", vote_average: 7.3 }
+
+pictures:
+  "https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg": preview/dune.jpg
+  "https://image.tmdb.org/t/p/w500/ptpr0kGAckfQkJeJIt8st5dglvd.jpg": preview/oppenheimer.jpg
