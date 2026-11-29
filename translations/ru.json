@@ -1,5 +1,7 @@
 {
-  "_meta": { "name": "Русский" },
+  "_meta": {
+    "name": "Русский"
+  },
   "screen": {
     "waiting": "Загружаю фильмы…",
     "empty": "Фильмы не найдены",
@@ -24,6 +26,10 @@
     "player": "Телевизор / медиаплеер",
     "player_hint": "Выберите Android TV, Google TV или DLNA media_player.",
     "playback_script": "Сценарий воспроизведения",
-    "playback_script_hint": "Выберите сценарий Home Assistant, который найдёт совместимый поток фильма и отправит его на выбранный плеер."
+    "playback_script_hint": "Выберите сценарий Home Assistant, который найдёт совместимый поток фильма и отправит его на выбранный плеер.",
+    "search_tile_name": "Поиск фильмов",
+    "search_tile_example": "Найдите фильм по названию",
+    "search_term": "Название фильма",
+    "search_term_hint": "Введите название для поиска в TMDB."
   }
 }
