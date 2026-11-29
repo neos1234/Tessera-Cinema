@@ -1,5 +1,7 @@
 {
-  "_meta": { "name": "English" },
+  "_meta": {
+    "name": "English"
+  },
   "screen": {
     "waiting": "Loading films…",
     "empty": "No films found",
@@ -24,6 +26,10 @@
     "player": "TV / media player",
     "player_hint": "Choose the Android TV, Google TV or DLNA media_player entity.",
     "playback_script": "Playback script",
-    "playback_script_hint": "Choose a Home Assistant script that resolves this film to a playable stream and sends it to the selected player."
+    "playback_script_hint": "Choose a Home Assistant script that resolves this film to a playable stream and sends it to the selected player.",
+    "search_tile_name": "Search films",
+    "search_tile_example": "Find a film by title",
+    "search_term": "Film title",
+    "search_term_hint": "Enter a title to search TMDB."
   }
 }
