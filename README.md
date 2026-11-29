@@ -2,6 +2,10 @@
 
 Tessera Cinema is being rebuilt around **Filmix running directly on the JC4880P443C panel**.
 
+## Set up
+
+Install this plugin through Tessera's plugin interface in Home Assistant. The current development snapshot is not a functional Filmix player yet; do not install it expecting Filmix login or playback until the end-to-end implementation and preview build are complete.
+
 ## Target architecture
 
 - The panel connects to filmix.gg itself.
