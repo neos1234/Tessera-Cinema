@@ -1,0 +1,29 @@
+{
+  "_meta": { "name": "English" },
+  "screen": {
+    "waiting": "Loading films…",
+    "empty": "No films found",
+    "browse_hint": "Tap left/right to browse · centre to play",
+    "stale": "Showing saved catalogue · tap centre to play",
+    "choose_devices": "Choose a TV and playback script in tile settings",
+    "sent": "Playback request sent to Home Assistant",
+    "send_failed": "Could not send playback request"
+  },
+  "app": {
+    "name": "Tessera Cinema",
+    "summary": "Browse movie posters and send a selected film to your Home Assistant TV player.",
+    "tile_name": "Movie catalogue",
+    "tile_example": "Browse posters and play on TV",
+    "tmdb_key": "TMDB API key",
+    "tmdb_key_hint": "Create a free API key at themoviedb.org. The key is stored as a secret by Tessera.",
+    "list": "Catalogue",
+    "list_hint": "Choose which TMDB movie list to show.",
+    "list_popular": "Popular",
+    "list_now": "Now playing",
+    "list_upcoming": "Coming soon",
+    "player": "TV / media player",
+    "player_hint": "Choose the Android TV, Google TV or DLNA media_player entity.",
+    "playback_script": "Playback script",
+    "playback_script_hint": "Choose a Home Assistant script that resolves this film to a playable stream and sends it to the selected player."
+  }
+}
