@@ -1,34 +1,30 @@
 # Tessera Cinema
 
-A portrait-first movie catalogue and search tile for Tessera and Home Assistant.
+Tessera Cinema is being rebuilt around **Filmix running directly on the JC4880P443C panel**.
 
-## First implementation
+## Target architecture
 
-- Browse popular, now-playing and upcoming TMDB lists.
-- Search TMDB by a title entered in the search tile's settings.
-- Show one poster at a time. Tap the left third to go back, the right third to go forward, and the centre to request playback.
-- The player and playback script are selected dynamically in tile settings through Home Assistant entity pickers. No entity IDs are hardcoded in firmware.
-- On a centre tap, the plugin calls the selected script with `tmdb_id`, `film_title` and `player_entity` variables.
+- The panel connects to filmix.gg itself.
+- The panel performs Filmix website login, catalog/search, title details, translation and quality selection, and stream URL resolution.
+- Home Assistant is used only to expose/select media_player entities and send the resolved URL to the selected receiver with media_player.play_media.
+- No Filmix proxy, Filmix script, or separate server is part of the target design.
 
-## Set up
+## Hardware target
 
-1. Add this repository to Tessera using **Plugins → Add with a link**.
-2. Enter a TMDB API key when prompted.
-3. Add a `catalogue` tile to browse TMDB lists, or a `search` tile to search by title.
-4. In tile settings, select the Android TV / Google TV / DLNA `media_player` and a Home Assistant playback script.
+Guition JC4880P443C: ESP32-P4 main controller, ESP32-C6 Wi-Fi co-processor, 16 MB flash, 32 MB PSRAM, 480×800 portrait display. The firmware runs ESPHome/Tessera; it is not a Linux host.
 
-The selected Home Assistant script must accept the variables above, resolve the requested film through a provider integration you are authorized to use, and call `media_player.play_media` with a direct, compatible media URL.
+## Current development status
 
-A Filmix website or login URL is not itself a DLNA stream. This plugin deliberately does not scrape account pages, store Filmix credentials, or claim that a web page is playable. Actual playback depends on the configured Home Assistant integration/script and the receiver's supported formats.
+The native C++ Filmix #2 player-payload decoder and quality-link parser have been added to the firmware component. They are a building block only: **website login, Filmix catalog/search, playlist retrieval, the on-screen browser, and receiver handoff are not yet complete**. No working Filmix playback build is claimed yet.
 
-## Portrait layout
+The upstream Filmix website flow uses browser cookies and POST requests, while Tessera's manifest fetch runs in the Home Assistant app and only supports a limited GET/JSON workflow. Therefore Filmix requests must be implemented in the panel firmware, asynchronously, rather than in manifest fetches.
 
-The tile adapts to Tessera's supplied tile dimensions and is intended for a portrait 480×800 screen. Screen orientation and grid are configured in Tessera, not hardcoded in the plugin.
+## Credentials and privacy
 
-## Privacy
+Filmix username/password must never be embedded in the firmware image, logged, or exposed as a Home Assistant entity. The implementation must use an on-panel entry flow and must not persist credentials or session cookies in plaintext. Until a safe credential/session storage path is verified, login persistence across reboots is intentionally not claimed.
 
-The Tessera app fetches movie metadata from TMDB using the API key entered as a secret. Poster images are fetched from TMDB's image host. When the centre of a poster is tapped, the plugin sends the selected TMDB id, title and chosen player entity to the selected Home Assistant script. The script's own provider integrations may contact additional services; configure and review those separately.
+TMDB is not the source of Filmix playback. Any optional metadata enrichment must remain separate from Filmix catalog and stream resolution.
 
-## Current limitations
+## Display
 
-This initial version does not resolve Filmix streams itself. The playback script is an explicit bridge because Filmix account access does not guarantee a direct stream URL suitable for DLNA.
+The target layout is portrait 480×800. Tessera owns the screen orientation and grid; the plugin adapts to the tile dimensions supplied by Tessera.
