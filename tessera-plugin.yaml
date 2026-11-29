@@ -1,6 +1,6 @@
-# Tessera Cinema: a TMDB catalogue with a Home Assistant playback handoff.
+# Tessera Cinema: Filmix is resolved on the panel; Home Assistant only receives playback URLs.
 id: tessera_cinema
-version: 0.2.0
+version: 0.3.0
 api: "0.15"
 icon: movie-open
 maintainer: neos1234
@@ -13,13 +13,9 @@ boards: any
 flash_kb: 8
 
 permissions:
-  network: [api.themoviedb.org, image.tmdb.org]
-  home_assistant_actions: [script.turn_on]
-attributes: [cloud]
+  home_assistant_actions: [media_player.play_media]
+attributes: []
 privacy: https://github.com/neos1234/Tessera-Cinema#privacy
-
-inputs:
-  - { id: tmdb_key, kind: secret, scope: all, label: tmdb_key, hint: tmdb_key_hint }
 
 tiles:
   - id: catalogue
@@ -27,50 +23,9 @@ tiles:
     icon: movie-open
     sizes: { min: 1x1, max: 4x4 }
     memory: 1500
-    pictures: 1
+    pictures: 0
     data: films
     example: tile_example
     preview: { title: "{title}" }
     options:
-      - { id: list, kind: choice, label: list, hint: list_hint, default: popular,
-          choices: [{ value: popular, label: list_popular }, { value: now_playing, label: list_now },
-                    { value: upcoming, label: list_upcoming }] }
       - { id: player, kind: entity, domains: [media_player], label: player, hint: player_hint }
-      - { id: script, kind: entity, domains: [script], label: playback_script, hint: playback_script_hint }
-  - id: search
-    name: search_tile_name
-    icon: magnify
-    sizes: { min: 1x1, max: 4x4 }
-    memory: 1500
-    pictures: 1
-    data: search_films
-    example: search_tile_example
-    preview: { title: "{title}" }
-    options:
-      - { id: term, kind: text, label: search_term, hint: search_term_hint }
-      - { id: player, kind: entity, domains: [media_player], label: player, hint: player_hint }
-      - { id: script, kind: entity, domains: [script], label: playback_script, hint: playback_script_hint }
-
-fetch:
-  - id: films
-    url: https://api.themoviedb.org/3/movie/{list}?language=ru-RU&page=1&api_key={tmdb_key}
-    every: 6h
-    map:
-      items: "$.results[*]"
-      fields:
-        id: { path: id, as: number }
-        title: title
-        poster: poster_path
-        rating: { path: vote_average, as: number }
-      limit: 20
-  - id: search_films
-    url: https://api.themoviedb.org/3/search/movie?query={term}&language=ru-RU&page=1&api_key={tmdb_key}
-    every: 6h
-    map:
-      items: "$.results[*]"
-      fields:
-        id: { path: id, as: number }
-        title: title
-        poster: poster_path
-        rating: { path: vote_average, as: number }
-      limit: 20
