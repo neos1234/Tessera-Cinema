@@ -22,7 +22,7 @@ This repository currently provides its default branch as a test source. A publis
 ## Compatibility and status
 
 - Target: JC4880P443, portrait 480×800.
-- Manifest API: `0.29` (Tessera dev app/firmware API). It will not install on a release build whose plugin API is older.
+- Manifest API: `0.12`, the minimum API needed for JSON-object Home Assistant actions. Tessera release API `0.24` is compatible; no firmware API upgrade should be needed on a current release build.
 - GitHub Actions firmware build #32 completed successfully in the source firmware repository. That confirms compilation for JC4880P443, not real-device login or playback.
 - The Filmix website protocol, credentials flow and receiver compatibility still require testing on the physical panel and target media players.
 
