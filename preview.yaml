@@ -1,26 +1,6 @@
-# Sample catalogue and search data for Tessera's official preview bench.
+# Preview fixture for the Filmix handoff tile.
 tiles:
   - tile: catalogue
-    name: Popular films
-    options: { list: popular, player: media_player.living_room_tv, script: script.play_film_on_tv }
+    name: Filmix
+    options: { player: media_player.living_room_tv }
     sizes: [2x2, 3x2, 4x3, 2x3]
-  - tile: search
-    name: Search results
-    options: { term: Интерстеллар, player: media_player.living_room_tv, script: script.play_film_on_tv }
-    sizes: [2x2, 3x2]
-
-answers:
-  films:
-    page: 1
-    total_pages: 1
-    total_results: 3
-    results:
-      - { id: 693134, title: "Дюна: Часть вторая", poster_path: /1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg, release_date: "2024-02-27", vote_average: 8.2 }
-      - { id: 872585, title: "Оппенгеймер", poster_path: /ptpr0kGAckfQkJeJIt8st5dglvd.jpg, release_date: "2023-07-19", vote_average: 8.1 }
-      - { id: 667538, title: "Трансформеры: Восхождение Звероботов", poster_path: /gPbM0MK8CP8Aqv6k5r8L3J4K2.jpg, release_date: "2023-06-06", vote_average: 7.3 }
-  search_films:
-    page: 1
-    total_pages: 1
-    total_results: 1
-    results:
-      - { id: 157336, title: "Интерстеллар", poster_path: /gEU2QniE6E77NI6lCU6MxlNBvIx.jpg, release_date: "2014-11-05", vote_average: 8.5 }
