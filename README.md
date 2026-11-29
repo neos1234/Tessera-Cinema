@@ -1,20 +1,21 @@
 # Tessera Cinema
 
-A portrait-first movie catalogue tile for Tessera and Home Assistant.
+A portrait-first movie catalogue and search tile for Tessera and Home Assistant.
 
 ## First implementation
 
-- Fetches popular, now-playing or upcoming movie metadata from TMDB.
-- Shows one poster at a time. Tap the left third to go back, the right third to go forward, and the centre to request playback.
-- The player and playback script are selected dynamically in the tile settings through Home Assistant entity pickers. No entity IDs are hardcoded in firmware.
+- Browse popular, now-playing and upcoming TMDB lists.
+- Search TMDB by a title entered in the search tile's settings.
+- Show one poster at a time. Tap the left third to go back, the right third to go forward, and the centre to request playback.
+- The player and playback script are selected dynamically in tile settings through Home Assistant entity pickers. No entity IDs are hardcoded in firmware.
 - On a centre tap, the plugin calls the selected script with `tmdb_id`, `film_title` and `player_entity` variables.
 
 ## Set up
 
 1. Add this repository to Tessera using **Plugins → Add with a link**.
 2. Enter a TMDB API key when prompted.
-3. Add a `catalogue` tile.
-4. In the tile settings, select the Android TV / Google TV / DLNA `media_player` and a Home Assistant playback script.
+3. Add a `catalogue` tile to browse TMDB lists, or a `search` tile to search by title.
+4. In tile settings, select the Android TV / Google TV / DLNA `media_player` and a Home Assistant playback script.
 
 The selected Home Assistant script must accept the variables above, resolve the requested film through a provider integration you are authorized to use, and call `media_player.play_media` with a direct, compatible media URL.
 
@@ -30,4 +31,4 @@ The Tessera app fetches movie metadata from TMDB using the API key entered as a 
 
 ## Current limitations
 
-This initial version does not yet search arbitrary titles or resolve Filmix streams itself. The playback script is an explicit bridge because Filmix account access does not guarantee a direct stream URL suitable for DLNA.
+This initial version does not resolve Filmix streams itself. The playback script is an explicit bridge because Filmix account access does not guarantee a direct stream URL suitable for DLNA.
