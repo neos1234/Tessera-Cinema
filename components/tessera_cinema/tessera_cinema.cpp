@@ -148,6 +148,7 @@ class CatalogueTile : public tessera::Tile {
 
 void TesseraCinema::setup() {
   add_tile("catalogue", [this]() { return new CatalogueTile(this); });
+  add_tile("search", [this]() { return new CatalogueTile(this); });
 }
 
 }  // namespace esphome::tessera_cinema
