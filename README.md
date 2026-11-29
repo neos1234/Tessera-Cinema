@@ -25,6 +25,10 @@ Filmix username/password must never be embedded in the firmware image, logged, o
 
 TMDB is not the source of Filmix playback. Any optional metadata enrichment must remain separate from Filmix catalog and stream resolution.
 
+## Privacy
+
+Filmix credentials and session cookies are not currently collected or stored by this development branch. The native decoder processes player payloads in firmware memory only. Once the network client is implemented, credentials must remain on the panel and must not be sent to Home Assistant, embedded in firmware, or written to logs. The legacy 0.1 prototype still contains its TMDB metadata fetch and script handoff code; those paths are not the target Filmix architecture and will be removed as the panel-native flow replaces them.
+
 ## Display
 
 The target layout is portrait 480×800. Tessera owns the screen orientation and grid; the plugin adapts to the tile dimensions supplied by Tessera.
