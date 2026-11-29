@@ -1,7 +1,7 @@
 # Tessera Cinema: Filmix is resolved on the panel; Home Assistant only receives playback URLs.
 id: tessera_cinema
 version: 0.3.0
-api: "0.29"
+api: "0.15"
 icon: movie-open
 maintainer: neos1234
 license: MIT
