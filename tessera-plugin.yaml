@@ -25,6 +25,7 @@ tiles:
     memory: 1500
     pictures: 0
     example: tile_example
+    domains: [media_player]
     preview: { title: "{title}" }
     options:
       - { id: player, kind: entity, domains: [media_player], label: player, hint: player_hint }
