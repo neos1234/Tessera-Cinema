@@ -1,6 +1,6 @@
 # Filmix for Tessera
 
-**Current version: 0.1.27** · **Target: JC4880P443 (Spalnya2)**
+**Current version: 0.1.28** · **Target: JC4880P443 (Spalnya2)**
 
 A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; this repository is the standalone source used by Tessera's **Add with a link** flow.
 
@@ -36,8 +36,11 @@ Credentials are part of the Filmix tile configuration in Screen Manager and are 
 
 ## Changelog
 
+### 0.1.28
+- Replace the invalid wildcard network permission with explicit allowed hostnames: `filmix.gg`, `filmix.my` and `raw.githubusercontent.com`.
+
 ### 0.1.27
-- Temporarily allow unrestricted outbound network access for connectivity diagnostics.
+- Attempted unrestricted outbound network access for connectivity diagnostics; wildcard host permissions are rejected by the Tessera manifest validator.
 
 ### 0.1.26
 - Log the panel Wi-Fi connection, IPv4 address, subnet mask, gateway, DNS servers, SSID and signal strength without logging passwords.
