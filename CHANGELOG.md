@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.29
+
+- Reduce TLS record buffers to 4 KiB to lower contiguous internal-RAM demand on ESP32-P4.
+- Log available internal heap and largest free block before proxy TLS setup; report TLS configuration failures without aborting.
+
+
 ## 0.1.28
 
 - Replace the invalid wildcard network permission with explicit Filmix and proxy-list hostnames accepted by the Tessera manifest validator.
