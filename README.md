@@ -1,6 +1,6 @@
 # Filmix for Tessera
 
-**Current version: 0.1.11** · **Target: JC4880P443 (Spalnya2)**
+**Current version: 0.1.12** · **Target: JC4880P443 (Spalnya2)**
 
 A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; this repository is the standalone source used by Tessera's **Add with a link** flow.
 
@@ -26,7 +26,7 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 ## Compatibility and status
 
 - Target: JC4880P443, portrait 480×800.
-- Manifest API: `0.12`, the minimum API needed for JSON-object Home Assistant actions. Tessera release API `0.24` is compatible; no firmware API upgrade should be needed on a current release build.
+- Manifest API: `0.26`, required because the Filmix tile groups its credential options in the Screen Manager inspector. The target Tessera installation must support plugin API `0.26`.
 - The Filmix website protocol, sign-in flow and receiver compatibility still require testing on the physical panel and target media players.
 
 ## Security and privacy
@@ -34,6 +34,10 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 Credentials are part of the Filmix tile configuration in Screen Manager and are sent with the screen configuration. The password is masked in the editor. The panel does not persist credentials in ESP32 NVS and does not ask the user to type them on the physical display. The Filmix client clears temporary credential and request-body buffers after starting the sign-in request. Session cookies and resolved stream URLs are kept in panel RAM. HTTPS requests are bounded and redirects are restricted to the Filmix origin. Home Assistant is used only to enumerate available media players and send the selected playback/control actions. The selected media player receives the resolved stream URL when playback is started.
 
 ## Changelog
+
+### 0.1.12
+- Raise the required plugin API to `0.26` because grouped tile options require API `0.26`.
+- Keep the username and password options grouped in the Filmix tile inspector.
 
 ### 0.1.11
 - Remove the unsupported `secret` tile-option field so the manifest is accepted by the current Tessera catalog validator.
