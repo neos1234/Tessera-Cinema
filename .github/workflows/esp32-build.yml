@@ -36,6 +36,12 @@ jobs:
               ref: dev
               files: [packages/jc4880p443.yaml]
             filmix_plugin: !include ../plugin.yaml
+          wifi:
+            ssid: "ci-placeholder"
+            password: "ci-placeholder"
+            ap:
+              ssid: "Filmix CI fallback"
+              password: "ci-placeholder"
           external_components:
             - source:
                 type: local
