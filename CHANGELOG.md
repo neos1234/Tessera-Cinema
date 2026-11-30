@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.11
+
+- Remove the unsupported `secret` tile-option field so the manifest passes the current Tessera catalog validator.
+- Keep Filmix credentials configurable in Screen Manager tile options.
+
 ## 0.1.10
 
 - Configure Filmix credentials in the Filmix tile options in Screen Manager.
