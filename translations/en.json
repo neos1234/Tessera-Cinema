@@ -38,5 +38,7 @@
     "tile_proxy_password": "Proxy password",
     "tile_proxy_password_hint": "Password for the HTTP proxy (leave blank if not required)",
     "tile_proxy_username_hint": "Username for the HTTP proxy (leave blank if not required)"
-  }
+  },
+  "tile_proxy_url": "Proxy URL",
+  "tile_proxy_url_hint": "e.g. socks5h://user:password@host:1080 or http://host:8080"
 }

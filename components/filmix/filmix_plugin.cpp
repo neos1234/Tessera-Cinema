@@ -44,15 +44,22 @@ class FilmixTile final : public tessera::Tile {
     password_ = c.options["password"] | "";
     plugin_->set_credentials(username_, password_);
     filmix::HttpProxy proxy;
-    proxy.host = c.options["proxy_host"] | "";
-    proxy.username = c.options["proxy_username"] | "";
-    proxy.password = c.options["proxy_password"] | "";
-    const std::string proxy_port = c.options["proxy_port"] | "8080";
-    char *port_end = nullptr;
-    const unsigned long parsed_port = std::strtoul(proxy_port.c_str(), &port_end, 10);
-    proxy.port = (port_end != proxy_port.c_str() && *port_end == '\0' && parsed_port > 0 && parsed_port <= 65535)
-                     ? static_cast<uint16_t>(parsed_port) : 8080;
-    proxy.enabled = !proxy.host.empty();
+    const std::string proxy_url = c.options["proxy_url"] | "";
+    if (!proxy_url.empty()) {
+      if (!filmix::parse_proxy_url(proxy_url, proxy)) {
+        proxy.enabled = true;  // Keep the failure visible; never silently bypass a malformed proxy.
+      }
+    } else {
+      proxy.host = c.options["proxy_host"] | "";
+      proxy.username = c.options["proxy_username"] | "";
+      proxy.password = c.options["proxy_password"] | "";
+      const std::string proxy_port = c.options["proxy_port"] | "8080";
+      char *port_end = nullptr;
+      const unsigned long parsed_port = std::strtoul(proxy_port.c_str(), &port_end, 10);
+      proxy.port = (port_end != proxy_port.c_str() && *port_end == '\0' && parsed_port > 0 && parsed_port <= 65535)
+                       ? static_cast<uint16_t>(parsed_port) : 8080;
+      proxy.enabled = !proxy.host.empty();
+    }
     plugin_->set_proxy(proxy);
     auto *name = ui::label(c.parent, Font::TITLE, theme::INK);
     ui::set_text(name, plugin_->text("filmix.title"));

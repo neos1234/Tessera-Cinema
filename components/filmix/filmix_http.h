@@ -2,8 +2,12 @@
 // Panel-local HTTPS transport for the Filmix website. It never calls Home Assistant or logs headers/bodies; helpers are tested in tests/test_filmix_protocol.cpp.
 #ifdef USE_ESP32
 #include "esp_http_client.h"
+#include "filmix_protocol.h"
 
 #include <cstdint>
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,14 +25,6 @@ struct HttpRequest {
   std::string accept;
   std::string x_requested_with;
 };
-struct HttpProxy {
-  bool enabled = false;
-  std::string host;
-  uint16_t port = 8080;
-  std::string username;
-  std::string password;
-};
-
 struct HttpResponse {
   int status = 0;
   std::vector<std::pair<std::string, std::string>> headers;
