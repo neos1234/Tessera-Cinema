@@ -61,8 +61,7 @@ class ProxyList {
     return s.substr(first, last - first);
   }
   static std::string key_(const HttpProxy &p) {
-    // Credentials are part of identity; never include this key in logs.
-    return p.scheme + "|" + p.host + "|" + std::to_string(p.port) + "|" + p.username + "|" + p.password;
+    return p.scheme + "|" + p.host + "|" + std::to_string(p.port);
   }
 };
 }  // namespace filmix
