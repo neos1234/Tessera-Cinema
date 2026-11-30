@@ -1,6 +1,6 @@
 # Filmix for Tessera
 
-**Current version: 0.1.13** · **Target: JC4880P443 (Spalnya2)**
+**Current version: 0.1.14** · **Target: JC4880P443 (Spalnya2)**
 
 A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; this repository is the standalone source used by Tessera's **Add with a link** flow.
 
@@ -27,8 +27,8 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 ## Compatibility and status
 
 - Target: JC4880P443, portrait 480×800.
-- Manifest API: `0.26`, required because the Filmix tile groups its credential options in the Screen Manager inspector. The target Tessera installation must support plugin API `0.26`.
-- The Filmix website protocol, sign-in flow and receiver compatibility still require testing on the physical panel and target media players.
+- Manifest API: `0.12`, matching the plugin API level used by the compatible Tessera integration. The manifest API field is not the GitHub API version or rate limit.
+- The Filmix website protocol, sign-in flow, proxy behavior and receiver compatibility still require testing on the physical panel and target media players.
 
 ## Security and privacy
 
@@ -36,12 +36,15 @@ Credentials are part of the Filmix tile configuration in Screen Manager and are 
 
 ## Changelog
 
+### 0.1.14
+- Correct the manifest API compatibility declaration to `0.12`.
+- Align the README and changelog with the manifest; no runtime behavior change.
+
 ### 0.1.13
 - Add optional per-tile HTTP CONNECT proxy settings (host, port, username and password) for panel-side Filmix HTTPS requests.
 - Keep the proxy tunnel and TLS connection on the panel; proxy credentials are used for HTTP Basic proxy authentication.
 
 ### 0.1.12
-- Raise the required plugin API to `0.26` because grouped tile options require API `0.26`.
 - Keep the username and password options grouped in the Filmix tile inspector.
 - Clarify that password masking is not currently supported by the accepted tile-option schema.
 
