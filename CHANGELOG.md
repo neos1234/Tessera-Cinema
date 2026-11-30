@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.28
+
+- Replace the invalid wildcard network permission with explicit Filmix and proxy-list hostnames accepted by the Tessera manifest validator.
+
+
 ## 0.1.27
 
 - Temporarily allow unrestricted outbound network access to diagnose panel connectivity and automatic proxy retrieval.
