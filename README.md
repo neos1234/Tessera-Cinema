@@ -18,7 +18,7 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 
 1. Open Tessera in Home Assistant and go to **Plugins**.
 2. Choose **Add with a link**.
-3. Enter `https://github.com/neos1234/Tessera-Cinema`.
+3. Enter `https://github.com/neos1234/Tessera-Cinema/tree/test-api-013-install`. This branch link makes Tessera resolve the branch directly instead of looking up the latest GitHub release.
 4. Select the JC4880P443 screen and apply. Tessera builds the plugin into that screen's firmware.
 5. In **Screen Manager**, add the Filmix tile to the layout and select it.
 6. In the right inspector, enter **Filmix username** and **Filmix password**. Optionally configure **Proxy host**, **Proxy port** (default `8080`), and proxy credentials if required, then click **Save and send**. Be aware that the password may be displayed as plain text in the inspector.
