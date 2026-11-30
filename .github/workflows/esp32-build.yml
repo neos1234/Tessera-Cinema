@@ -3,7 +3,7 @@ name: Filmix ESP32 build
 on:
   pull_request:
   push:
-    branches: [proxy-api-026-review]
+    branches: [main, proxy-api-026-review]
   workflow_dispatch:
 
 jobs:
