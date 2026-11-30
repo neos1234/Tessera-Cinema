@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Added a Filmix tile to the layout editor; tapping it opens the Filmix screen.
+- Re-enable the sign-in button when a login request cannot be started.
+
+
 ## 0.1.2
 
 - Fixed recursive keyboard dismissal handling.
