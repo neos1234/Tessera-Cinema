@@ -6,7 +6,7 @@
     "filmix.title": "Filmix",
     "filmix.connecting": "Connecting to Filmix…",
     "filmix.catalog_hint": "Choose a title or enter a search",
-    "filmix.login_hint": "Enter your account details",
+    "filmix.login_hint": "Set up your account in Tessera plugin settings.",
     "filmix.command_sent": "Command sent to player",
     "filmix.play_failed": "Could not start playback",
     "filmix.query": "Film or series title",
