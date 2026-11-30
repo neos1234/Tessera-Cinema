@@ -21,6 +21,14 @@ struct HttpRequest {
   std::string accept;
   std::string x_requested_with;
 };
+struct HttpProxy {
+  bool enabled = false;
+  std::string host;
+  uint16_t port = 8080;
+  std::string username;
+  std::string password;
+};
+
 struct HttpResponse {
   int status = 0;
   std::vector<std::pair<std::string, std::string>> headers;
@@ -32,6 +40,7 @@ struct HttpResponse {
 // take() moves the completed result to the caller; all response headers (including repeated Set-Cookie) are retained.
 class HttpTransport {
  public:
+  void set_proxy(const HttpProxy &proxy) { proxy_ = proxy; }
   bool begin(const HttpRequest &request);
   bool busy() const;
   bool take(HttpResponse &response);
@@ -40,11 +49,13 @@ class HttpTransport {
   static void task_entry(void *arg);
   static esp_err_t event_handler(esp_http_client_event_t *event);
   void run();
+  bool run_via_proxy(const HttpRequest &request, HttpResponse &response);
 
   HttpRequest request_;
   HttpResponse response_;
   bool ready_ = false;
   bool busy_ = false;
+  HttpProxy proxy_;
 };
 }  // namespace filmix
 #endif  // USE_ESP32
