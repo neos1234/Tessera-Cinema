@@ -17,13 +17,13 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 4. Select the JC4880P443 screen and apply. Tessera builds the plugin into that screen's firmware.
 5. Open the Filmix card on the panel and enter your Filmix account details there.
 
-This repository currently provides its default branch as a test source. A published GitHub release and a community-list entry can be added after the plugin has been validated on the actual screen.
+The default branch is the installable plugin source. A tagged stable release should follow physical-device validation; until then the manifest remains marked `beta`.
 
 ## Compatibility and status
 
 - Target: JC4880P443, portrait 480×800.
 - Manifest API: `0.12`, the minimum API needed for JSON-object Home Assistant actions. Tessera release API `0.24` is compatible; no firmware API upgrade should be needed on a current release build.
-- GitHub Actions firmware build #32 completed successfully in the source firmware repository. That confirms compilation for JC4880P443, not real-device login or playback.
+- The matching firmware source branch `feature/panel-native-filmix` compiled successfully for JC4880P443 in GitHub Actions (run [46325358849](https://github.com/neos1234/homeassistant_espscreen/actions/runs/46325358849)). This confirms compilation only, not real-device login or playback.
 - The Filmix website protocol, credentials flow and receiver compatibility still require testing on the physical panel and target media players.
 
 ## Security and privacy
