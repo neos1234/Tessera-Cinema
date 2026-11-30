@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.26
+
+- Log panel Wi-Fi, IPv4, gateway and DNS configuration without exposing credentials.
+- Include detailed HTTPS fetch diagnostics for the automatic proxy-list source.
+- Allow `raw.githubusercontent.com` for automatic proxy-list retrieval.
+
+
 ## 0.1.25
 
 - Remove unsupported `group` properties from tile options so the manifest remains compatible with plugin API `0.12`.
