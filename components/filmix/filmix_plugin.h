@@ -14,6 +14,7 @@ class FilmixPlugin : public Component, public tessera::Plugin {
   void on_message(JsonObjectConst message) override;
   filmix::WebsiteClient &client() { return client_; }
   void set_credentials(const std::string &username, const std::string &password) { username_ = username; password_ = password; }
+  void set_proxy(const filmix::HttpProxy &proxy) { client_.set_proxy(proxy); }
   bool has_credentials() const { return !username_.empty() && !password_.empty(); }
   void login_with_tile_credentials() { if (has_credentials() && !client_.authorized() && !client_.busy()) client_.login(username_, password_); }
   const std::vector<std::string> &players() const { return players_; }
