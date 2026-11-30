@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.20
+
+- Add a unified proxy URL setting with HTTP, SOCKS4/4a and SOCKS5/5h support.
+- Support proxy URL credentials and IPv6 addresses; retain legacy proxy fields as fallback.
+
+
 ## 0.1.19
 
 - Bump plugin version to 0.1.19; no runtime behavior changes.
