@@ -35,6 +35,7 @@
     "tile_proxy_port": "Порт прокси",
     "tile_proxy_port_hint": "По умолчанию 8080",
     "tile_proxy_username": "Логин прокси",
-    "tile_proxy_password": "Пароль прокси"
+    "tile_proxy_password": "Пароль прокси",
+    "tile_proxy_password_hint": "Пароль HTTP-прокси (оставьте пустым, если авторизация не требуется)"
   }
 }
