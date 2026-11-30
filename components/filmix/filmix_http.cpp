@@ -294,7 +294,9 @@ void HttpTransport::run() {
   if (!esphome::network::is_connected()) {
     result.error = "Сеть: панель не подключена к Wi-Fi";
     ESP_LOGE(TAG, "stage=network result=failed reason=not_connected");
-  } else if (proxy_.enabled && !valid_proxy(proxy_)) {\n    result.error = "Некорректная строка прокси: проверьте схему, адрес, порт и авторизацию";\n  } else if (valid_proxy(proxy_)) {
+  } else if (proxy_.enabled && !valid_proxy(proxy_)) {
+    result.error = "Некорректная строка прокси: проверьте схему, адрес, порт и авторизацию";
+  } else if (valid_proxy(proxy_)) {
     ESP_LOGI(TAG, "stage=proxy_start host=%s port=%u auth=%s", proxy_.host.c_str(),
              static_cast<unsigned>(proxy_.port), proxy_.username.empty() ? "no" : "yes");
     if (!run_via_proxy(request, result) && result.error.empty()) result.error = "Прокси: неизвестная ошибка";
@@ -382,14 +384,14 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
     }
     ESP_LOGI(TAG, "stage=socks_connect result=ok protocol=%s", proxy_.scheme.c_str());
   } else {
-    std::string connect_request = "CONNECT " + target_host + ":443 HTTP/1.1\\r\\nHost: " + target_host + ":443\\r\\nConnection: Keep-Alive\\r\\n";
+    std::string connect_request = "CONNECT " + target_host + ":443 HTTP/1.1\r\nHost: " + target_host + ":443\r\nConnection: Keep-Alive\r\n";
     if (!proxy_.username.empty()) {
-      if (proxy_.username.find_first_of("\\r\\n") != std::string::npos || proxy_.password.find_first_of("\\r\\n") != std::string::npos) {
+      if (proxy_.username.find_first_of("\r\n") != std::string::npos || proxy_.password.find_first_of("\r\n") != std::string::npos) {
         close(sock); response.error = "Недопустимые данные прокси"; return false;
       }
-      connect_request += "Proxy-Authorization: Basic " + base64_encode(proxy_.username + ":" + proxy_.password) + "\\r\\n";
+      connect_request += "Proxy-Authorization: Basic " + base64_encode(proxy_.username + ":" + proxy_.password) + "\r\n";
     }
-    connect_request += "\\r\\n";
+    connect_request += "\r\n";
     if (!socket_send_all(sock, connect_request)) {
       close(sock); response.error = "HTTP CONNECT: не удалось отправить запрос прокси";
       ESP_LOGE(TAG, "stage=http_connect_send result=failed"); return false;
@@ -399,7 +401,7 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
       close(sock); response.error = "HTTP CONNECT: прокси не ответил или истёк тайм-аут";
       ESP_LOGE(TAG, "stage=http_connect_response result=timeout_or_invalid"); return false;
     }
-    const size_t status_end=proxy_response.find("\\r\\n"), space=proxy_response.find(' ');
+    const size_t status_end=proxy_response.find("\r\n"), space=proxy_response.find(' ');
     const int proxy_status = (status_end != std::string::npos && space != std::string::npos && space < status_end)
         ? atoi(proxy_response.substr(space + 1, status_end - space - 1).c_str()) : 0;
     if (proxy_status != 200) {
