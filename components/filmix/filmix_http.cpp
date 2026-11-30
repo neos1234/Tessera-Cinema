@@ -15,6 +15,8 @@
 
 #include "mbedtls/ssl.h"
 #include "mbedtls/error.h"
+#include "mbedtls/entropy.h"
+#include "mbedtls/ctr_drbg.h"
 
 #include <algorithm>
 #include <cctype>
@@ -325,16 +327,42 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
     close(sock); response.error="Прокси отклонил CONNECT"; return false;
   }
 
-  mbedtls_ssl_context ssl; mbedtls_ssl_config conf; mbedtls_ssl_init(&ssl); mbedtls_ssl_config_init(&conf); bool ok=false;
+  mbedtls_ssl_context ssl;
+  mbedtls_ssl_config conf;
+  mbedtls_entropy_context entropy;
+  mbedtls_ctr_drbg_context ctr_drbg;
+  mbedtls_ssl_init(&ssl);
+  mbedtls_ssl_config_init(&conf);
+  mbedtls_entropy_init(&entropy);
+  mbedtls_ctr_drbg_init(&ctr_drbg);
+  bool ok = false;
+  bool handshake_done = false;
   do {
-    if(mbedtls_ssl_config_defaults(&conf,MBEDTLS_SSL_IS_CLIENT,MBEDTLS_SSL_TRANSPORT_STREAM,MBEDTLS_SSL_PRESET_DEFAULT)!=0) break;
-    mbedtls_ssl_conf_authmode(&conf,MBEDTLS_SSL_VERIFY_REQUIRED);
-    if(esp_crt_bundle_attach(&conf)!=ESP_OK) { response.error="Не удалось подключить сертификатный bundle"; break; }
-    if(mbedtls_ssl_setup(&ssl,&conf)!=0||mbedtls_ssl_set_hostname(&ssl,target_host.c_str())!=0) break;
+    if (mbedtls_ctr_drbg_seed(&ctr_drbg, mbedtls_entropy_func, &entropy,
+                              reinterpret_cast<const unsigned char *>("filmix-proxy"), 12) != 0) {
+      response.error = "Не удалось инициализировать TLS-генератор случайных чисел";
+      break;
+    }
+    if (mbedtls_ssl_config_defaults(&conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
+                                    MBEDTLS_SSL_PRESET_DEFAULT) != 0) break;
+    mbedtls_ssl_conf_rng(&conf, mbedtls_ctr_drbg_random, &ctr_drbg);
+    mbedtls_ssl_conf_authmode(&conf, MBEDTLS_SSL_VERIFY_REQUIRED);
+    if (esp_crt_bundle_attach(&conf) != ESP_OK) {
+      response.error = "Не удалось подключить сертификатный bundle";
+      break;
+    }
+    if (mbedtls_ssl_setup(&ssl, &conf) != 0 ||
+        mbedtls_ssl_set_hostname(&ssl, target_host.c_str()) != 0) break;
     mbedtls_ssl_set_bio(&ssl,&sock,tls_send,tls_recv,nullptr);
     int handshake;
     do { handshake=mbedtls_ssl_handshake(&ssl); } while(handshake==MBEDTLS_ERR_SSL_WANT_READ||handshake==MBEDTLS_ERR_SSL_WANT_WRITE);
-    if(handshake!=0){char detail[128]={};mbedtls_strerror(handshake,detail,sizeof(detail));response.error=std::string("TLS через прокси: ")+detail;break;}
+    if (handshake != 0) {
+      char detail[128] = {};
+      mbedtls_strerror(handshake, detail, sizeof(detail));
+      response.error = std::string("TLS через прокси: ") + detail;
+      break;
+    }
+    handshake_done = true;
     std::string outgoing=request.method+" "+target_path+" HTTP/1.1\r\nHost: "+target_host+"\r\nConnection: close\r\n";
     if(!request.cookie.empty())outgoing+="Cookie: "+request.cookie+"\r\n";
     if(!request.referer.empty())outgoing+="Referer: "+request.referer+"\r\n";
@@ -358,7 +386,13 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
     if(response.error.empty()&&!parse_http_response(raw,response))response.error="Некорректный ответ Filmix";
     ok=response.error.empty();
   } while(false);
-  mbedtls_ssl_close_notify(&ssl); mbedtls_ssl_free(&ssl); mbedtls_ssl_config_free(&conf); close(sock); return ok;
+  if (handshake_done) mbedtls_ssl_close_notify(&ssl);
+  mbedtls_ssl_free(&ssl);
+  mbedtls_ssl_config_free(&conf);
+  mbedtls_ctr_drbg_free(&ctr_drbg);
+  mbedtls_entropy_free(&entropy);
+  close(sock);
+  return ok;
 #endif
 }
 
