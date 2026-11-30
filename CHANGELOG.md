@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.19
+
+- Bump plugin version to 0.1.19; no runtime behavior changes.
+
 ## 0.1.18
 
 - Add stage-by-stage proxy diagnostics to ESPHome logs.
