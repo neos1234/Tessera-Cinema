@@ -10,6 +10,7 @@
 #include "esp_wifi.h"
 #include "lwip/inet.h"
 #include "esp_log.h"
+#include "esp_heap_caps.h"
 
 #include <cerrno>
 #include <cstdlib>
@@ -516,6 +517,10 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
   bool ok = false;
   bool handshake_done = false;
   do {
+    const size_t internal_free = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    const size_t internal_largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    ESP_LOGI(TAG, "stage=tls_memory internal_free=%u largest_block=%u",
+             static_cast<unsigned>(internal_free), static_cast<unsigned>(internal_largest));
     if (mbedtls_ctr_drbg_seed(&ctr_drbg, mbedtls_entropy_func, &entropy,
                               reinterpret_cast<const unsigned char *>("filmix-proxy"), 12) != 0) {
       response.error = "Не удалось инициализировать TLS-генератор случайных чисел";
@@ -524,6 +529,14 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
     if (mbedtls_ssl_config_defaults(&conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
                                     MBEDTLS_SSL_PRESET_DEFAULT) != 0) break;
     mbedtls_ssl_conf_rng(&conf, mbedtls_ctr_drbg_random, &ctr_drbg);
+    // Ask the peer to use 4 KiB TLS records. This reduces the contiguous
+    // internal-RAM requirement of the TLS input/output buffers on ESP32-P4.
+    const int frag_ret = mbedtls_ssl_conf_max_frag_len(&conf, MBEDTLS_SSL_MAX_FRAG_LEN_4096);
+    if (frag_ret != 0) {
+      response.error = "Не удалось ограничить размер TLS-фрагмента";
+      ESP_LOGE(TAG, "stage=tls_config result=failed max_frag_len code=%d", frag_ret);
+      break;
+    }
     mbedtls_ssl_conf_authmode(&conf, MBEDTLS_SSL_VERIFY_REQUIRED);
     if (esp_crt_bundle_attach(&conf) != ESP_OK) {
       response.error = "Не удалось подключить сертификатный bundle";
