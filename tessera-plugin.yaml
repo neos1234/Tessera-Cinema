@@ -1,6 +1,6 @@
 id: filmix
-version: 0.1.22
-api: "0.26"
+version: 0.1.24
+api: "0.12"
 icon: movie-open
 topics: [media]
 attributes: [cloud]
