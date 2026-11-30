@@ -3,7 +3,7 @@ name: Filmix ESP32 build
 on:
   pull_request:
   push:
-    branches: [main, proxy-api-026-review, 0.1.22]
+    branches: [main, proxy-api-026-review, 0.1.22, test/proxy-manager]
   workflow_dispatch:
 
 jobs:
@@ -51,7 +51,7 @@ jobs:
           cat > .ci/secrets.yaml <<'YAML'
           wifi_ssid: "ci-placeholder"
           wifi_password: "ci-placeholder"
-          api_encryption_key: "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="
+          api_encryption_key: "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="
           ota_password: "ci-placeholder"
           ap_password: "ci-placeholder"
           YAML
@@ -64,10 +64,10 @@ jobs:
         working-directory: filmix-plugin
         run: |
           mkdir -p artifacts
-          firmware_path="$(find .esphome/build -type f -name firmware.bin -print -quit)"
+          firmware_path="$(find .ci/.esphome/build -type f -name firmware.factory.bin -print -quit)"
           if [ -z "$firmware_path" ]; then
-            echo "ESPHome build completed but firmware.bin was not found."
-            find .esphome/build -maxdepth 6 -type f | sort
+            echo "ESPHome build completed but firmware.factory.bin was not found."
+            find .ci/.esphome/build -maxdepth 6 -type f | sort
             exit 1
           fi
           cp "$firmware_path" artifacts/filmix-jc4880p443.bin
