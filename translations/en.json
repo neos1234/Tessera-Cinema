@@ -35,6 +35,7 @@
     "tile_proxy_port": "Proxy port",
     "tile_proxy_port_hint": "Defaults to 8080",
     "tile_proxy_username": "Proxy username",
-    "tile_proxy_password": "Proxy password"
+    "tile_proxy_password": "Proxy password",
+    "tile_proxy_password_hint": "Password for the HTTP proxy (leave blank if not required)"
   }
 }
