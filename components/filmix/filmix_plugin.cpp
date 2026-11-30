@@ -52,7 +52,7 @@ class FilmixCard final : public tessera::Card {
     lv_obj_add_flag(list_, LV_OBJ_FLAG_SCROLLABLE);
     keyboard_.on.changed = [this](const std::string &) { update_field_labels(); };
     keyboard_.on.send = [this](const std::string &) { keyboard_.hide(); active_field_ = ActiveField::NONE; update_field_labels(); };
-    keyboard_.on.hidden = [this]() { keyboard_.hide(); active_field_ = ActiveField::NONE; update_field_labels(); };
+    keyboard_.on.hidden = [this]() { active_field_ = ActiveField::NONE; update_field_labels(); };
     last_state_ = plugin_->client().state();
     if (plugin_->client().authorized()) show_catalog();
     else show_login();
