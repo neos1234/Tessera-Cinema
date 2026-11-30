@@ -9,15 +9,15 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 - Home Assistant is used only to enumerate available `media_player` entities and to send play, pause and stop actions to the selected player.
 - No Filmix credentials or session cookies are sent to Home Assistant. No Filmix proxy or separate server is used.
 
-## Install through Tessera
+## Set up
 
 1. Open Tessera in Home Assistant and go to **Plugins**.
 2. Choose **Add with a link**.
 3. Enter `https://github.com/neos1234/Tessera-Cinema`.
 4. Select the JC4880P443 screen and apply. Tessera builds the plugin into that screen's firmware.
-5. Open the Filmix card on the panel and enter your Filmix account details there.
+5. In the layout editor, add the **Filmix** tile. Tap it on the panel to open the Filmix card, then enter your account details there.
 
-The default branch is the installable plugin source. A tagged stable release should follow physical-device validation; until then the manifest remains marked `beta`.
+The plugin provides a Filmix launcher tile (`plugin:filmix.open`) and opens its full-screen card when tapped. The default branch is the installable plugin source. A tagged stable release should follow physical-device validation; until then the manifest remains marked `beta`.
 
 ## Compatibility and status
 
