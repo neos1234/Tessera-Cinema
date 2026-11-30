@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.27
+
+- Temporarily allow unrestricted outbound network access to diagnose panel connectivity and automatic proxy retrieval.
+
+
 ## 0.1.26
 
 - Log panel Wi-Fi, IPv4, gateway and DNS configuration without exposing credentials.
