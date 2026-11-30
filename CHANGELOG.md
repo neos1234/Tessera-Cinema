@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4
+
+- Moved Filmix username and password entry to Tessera plugin settings.
+- Added a password-mode Home Assistant text entity and a Save and sign in action.
+- Disabled ESP32 NVS restore for credential entities; removed the panel login form and its keyboard.
+
+
 ## 0.1.3
 
 - Added a Filmix tile to the layout editor; tapping it opens the Filmix screen.
