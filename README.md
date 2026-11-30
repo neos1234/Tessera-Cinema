@@ -7,7 +7,8 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 ## What runs where
 
 - Filmix sign-in, search, catalogue browsing, title/player-data requests, translations, series entries, quality parsing and stream URL resolution run on the JC4880P443 panel.
-- The Filmix username and password are configured only in Home Assistant Tessera → **Screen Manager** → select the **Filmix** tile → right inspector: **Filmix username** and **Filmix password**. The password field is masked. Click **Save and send** to store the values in that tile's configuration.
+- The Filmix username and password are configured only in Home Assistant Tessera → **Screen Manager** → select the **Filmix** tile → right inspector: **Filmix username** and **Filmix password**. Click **Save and send** to store the values in that tile's configuration.
+- **Important:** the current Tessera manifest schema does not accept the `secret` option for tile fields. The password field is therefore a regular text option and its masking is not guaranteed. Treat the Screen Manager inspector as a place where the password may be visible; do not assume it is hidden.
 - Tapping the Filmix tile starts sign-in automatically with its configured credentials and opens the catalogue. There is no login form or credential entry on the physical panel, no separate plugin settings page, and no Home Assistant `input_text` helpers.
 - The panel keeps the configured values in runtime memory for the Filmix client. Credentials are not written to ESP32 NVS. Filmix session cookies and resolved stream URLs remain in panel RAM.
 - Home Assistant is used only to enumerate available `media_player` entities and send play, pause and stop actions. It does not perform Filmix authentication, search, catalogue access or stream resolution.
@@ -20,7 +21,7 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 3. Enter `https://github.com/neos1234/Tessera-Cinema`.
 4. Select the JC4880P443 screen and apply. Tessera builds the plugin into that screen's firmware.
 5. In **Screen Manager**, add the Filmix tile to the layout and select it.
-6. In the right inspector, enter **Filmix username** and **Filmix password**, then click **Save and send**.
+6. In the right inspector, enter **Filmix username** and **Filmix password**, then click **Save and send**. Be aware that the password may be displayed as plain text in the inspector.
 7. Tap the Filmix tile on the panel. It signs in automatically and opens the catalogue.
 
 ## Compatibility and status
@@ -31,13 +32,14 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 
 ## Security and privacy
 
-Credentials are part of the Filmix tile configuration in Screen Manager and are sent with the screen configuration. The password is masked in the editor. The panel does not persist credentials in ESP32 NVS and does not ask the user to type them on the physical display. The Filmix client clears temporary credential and request-body buffers after starting the sign-in request. Session cookies and resolved stream URLs are kept in panel RAM. HTTPS requests are bounded and redirects are restricted to the Filmix origin. Home Assistant is used only to enumerate available media players and send the selected playback/control actions. The selected media player receives the resolved stream URL when playback is started.
+Credentials are part of the Filmix tile configuration in Screen Manager and are sent with the screen configuration. **The current manifest cannot request password masking**, because the catalog validator rejects the `secret` option for tile fields. Assume the password can be visible in the editor and protect access to Home Assistant and Screen Manager accordingly. The panel does not persist credentials in ESP32 NVS and does not ask the user to type them on the physical display. The Filmix client clears temporary credential and request-body buffers after starting the sign-in request. Session cookies and resolved stream URLs are kept in panel RAM. HTTPS requests are bounded and redirects are restricted to the Filmix origin. Home Assistant is used only to enumerate available media players and send the selected playback/control actions. The selected media player receives the resolved stream URL when playback is started.
 
 ## Changelog
 
 ### 0.1.12
 - Raise the required plugin API to `0.26` because grouped tile options require API `0.26`.
 - Keep the username and password options grouped in the Filmix tile inspector.
+- Clarify that password masking is not currently supported by the accepted tile-option schema.
 
 ### 0.1.11
 - Remove the unsupported `secret` tile-option field so the manifest is accepted by the current Tessera catalog validator.
