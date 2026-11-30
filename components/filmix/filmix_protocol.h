@@ -29,7 +29,7 @@ inline bool parse_proxy_url(const std::string &url, HttpProxy &out) {
   if (scheme != "http" && scheme != "socks4" && scheme != "socks4a" &&
       scheme != "socks5" && scheme != "socks5h") return false;
   const std::string authority = url.substr(sep + 3);
-  if (authority.empty() || authority.find_first_of("/?#\\r\\n ") != std::string::npos) return false;
+  if (authority.empty() || authority.find_first_of("/?#\r\n ") != std::string::npos) return false;
   const size_t at = authority.rfind('@');
   std::string hostport = authority;
   if (at != std::string::npos) {
@@ -46,7 +46,7 @@ inline bool parse_proxy_url(const std::string &url, HttpProxy &out) {
           d.push_back(static_cast<char>((a<<4)|b)); i+=2;
         } else d.push_back(s[i]);
       }
-      return d.find_first_of("\\r\\n") == std::string::npos;
+      return d.find_first_of("\r\n") == std::string::npos;
     };
     if (!decode(auth.substr(0,colon), out.username)) return false;
     if (colon != std::string::npos && !decode(auth.substr(colon+1), out.password)) return false;
@@ -64,10 +64,10 @@ inline bool parse_proxy_url(const std::string &url, HttpProxy &out) {
       out.host=hostport.substr(0,colon); port_text=hostport.substr(colon+1);
     } else out.host=hostport;
   }
-  if(out.host.empty() || out.host.size()>255 || out.host.find_first_of("\\r\\n ")!=std::string::npos)return false;
+  if(out.host.empty() || out.host.size()>255 || out.host.find_first_of("\r\n ")!=std::string::npos)return false;
   unsigned long port=0;
   if(port_text.empty()) port=(scheme=="http"?8080:1080);
-  else { char *end=nullptr; port=strtoul(port_text.c_str(),&end,10); if(end==port_text.c_str()||*end!='\\0'||port==0||port>65535)return false; }
+  else { char *end=nullptr; port=strtoul(port_text.c_str(),&end,10); if(end==port_text.c_str()||*end!='\0'||port==0||port>65535)return false; }
   out.port=static_cast<uint16_t>(port); out.scheme=scheme;
   out.remote_dns=(scheme=="socks5h"||scheme=="socks4a");
   if(out.username.size()>128||out.password.size()>256)return false;
