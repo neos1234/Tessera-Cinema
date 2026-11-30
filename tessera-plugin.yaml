@@ -1,5 +1,5 @@
 id: filmix
-version: 0.1.10
+version: 0.1.11
 api: "0.12"
 icon: movie-open
 topics: [media]
@@ -31,7 +31,6 @@ tiles:
         label: tile_password
         hint: tile_password_hint
         group: tile_credentials
-        secret: true
 cards:
   - id: main
     name: card_main
