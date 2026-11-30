@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.12
+
+- Raise the required plugin API to 0.26 because grouped tile options require API 0.26.
+- Keep the username and password options grouped in the Filmix tile inspector.
+
 ## 0.1.11
 
 - Remove the unsupported `secret` tile-option field so the manifest passes the current Tessera catalog validator.
@@ -17,11 +22,9 @@
 - Add username and masked password fields with a sign-in button directly inside the full-screen Filmix card.
 - Remove Home Assistant credential helpers and plugin-settings credential rows; credentials are used in panel RAM only.
 
-
 ## 0.1.7
 
 - Fix Home Assistant credential mirroring by calling the ESPHome Text entity `publish_state()` API directly; remove the unavailable `text.template.publish` action.
-
 
 ## 0.1.6
 
@@ -35,19 +38,16 @@
 - Mirror the helpers into Tessera plugin settings; keep credentials out of ESP32 NVS.
 - Document the required username and password helpers.
 
-
 ## 0.1.4
 
 - Moved Filmix username and password entry to Tessera plugin settings.
 - Added a password-mode Home Assistant text entity and a Save and sign in action.
 - Disabled ESP32 NVS restore for credential entities; removed the panel login form and its keyboard.
 
-
 ## 0.1.3
 
 - Added a Filmix tile to the layout editor; tapping it opens the Filmix screen.
 - Re-enable the sign-in button when a login request cannot be started.
-
 
 ## 0.1.2
 
