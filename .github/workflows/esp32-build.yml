@@ -67,10 +67,10 @@ jobs:
         working-directory: filmix-plugin
         run: |
           mkdir -p artifacts
-          firmware_path="$(find .esphome/build -type f -name firmware.bin -print -quit)"
+          firmware_path="$(find .ci/.esphome/build -type f -name firmware.factory.bin -print -quit)"
           if [ -z "$firmware_path" ]; then
-            echo "ESPHome build completed but firmware.bin was not found."
-            find .esphome/build -maxdepth 6 -type f | sort
+            echo "ESPHome build completed but firmware.factory.bin was not found."
+            find .ci/.esphome/build -maxdepth 8 -type f | sort
             exit 1
           fi
           cp "$firmware_path" artifacts/filmix-jc4880p443.bin
