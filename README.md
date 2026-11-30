@@ -5,17 +5,30 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 ## What runs where
 
 - Filmix sign-in, search, catalogue browsing, title/player-data requests, translations, series entries, quality parsing and stream URL resolution run on the JC4880P443 panel.
-- The Filmix username and password are entered in Tessera → Plugins → Filmix → Settings. The password text entity uses password mode; Home Assistant stores its entity state. The panel receives the values only for sign-in and does not persist them in NVS. Session cookies are kept in RAM.
+- The Filmix username and password are entered in Tessera → Plugins → Filmix → Settings. The settings mirror two Home Assistant `input_text` helpers (`input_text.filmix_username` and `input_text.filmix_password`); the password helper uses password mode. Home Assistant is the durable source of credentials. The panel receives values only for sign-in and does not persist them in NVS.
 - Home Assistant is used only to enumerate available `media_player` entities and to send play, pause and stop actions to the selected player.
 - No Filmix credentials or session cookies are sent to Home Assistant. No Filmix proxy or separate server is used.
 
 ## Set up
 
-1. Open Tessera in Home Assistant and go to **Plugins**.
-2. Choose **Add with a link**.
-3. Enter `https://github.com/neos1234/Tessera-Cinema`.
-4. Select the JC4880P443 screen and apply. Tessera builds the plugin into that screen's firmware.
-5. In **Plugins → Filmix → Settings**, enter the username and password, then press **Save and sign in**. Add the **Filmix** tile in the layout editor; tapping it opens the full-screen Filmix catalogue.
+1. Create two Home Assistant Text helpers with these entity IDs: `input_text.filmix_username` (mode `text`, maximum 128 characters) and `input_text.filmix_password` (mode `password`, maximum 255 characters). For YAML configuration:
+
+   ```yaml
+   input_text:
+     filmix_username:
+       name: Filmix username
+       max: 128
+       mode: text
+     filmix_password:
+       name: Filmix password
+       max: 255
+       mode: password
+   ```
+2. Open Tessera in Home Assistant and go to **Plugins**.
+3. Choose **Add with a link**.
+4. Enter `https://github.com/neos1234/Tessera-Cinema`.
+5. Select the JC4880P443 screen and apply. Tessera builds the plugin into that screen's firmware.
+6. In **Plugins → Filmix → Settings**, enter the username and password, then press **Save and sign in**. These fields mirror the Home Assistant helpers; they do not save credentials in ESP32 NVS. Add the **Filmix** tile in the layout editor; tapping it opens the full-screen Filmix catalogue.
 
 The plugin provides a Filmix launcher tile (`plugin:filmix.open`) and opens its full-screen card when tapped. The default branch is the installable plugin source. A tagged stable release should follow physical-device validation; until then the manifest remains marked `beta`.
 
@@ -28,7 +41,7 @@ The plugin provides a Filmix launcher tile (`plugin:filmix.open`) and opens its 
 
 ## Security and privacy
 
-Credentials are entered in Tessera plugin settings and stored as Home Assistant entity states. The password field is masked in the editor, but Home Assistant administrators can access the entity state. The panel receives credentials when **Save and sign in** is pressed; ESPHome text entities use `restore_value: false`, so credentials are not persisted in panel NVS. The HTTP client clears its temporary credential and request-body buffers after starting the sign-in request. Session cookies and resolved stream URLs are kept in panel RAM. HTTPS requests are bounded and redirects are restricted to the same Filmix origin. Home Assistant receives only media-player state enumeration and the selected playback/control actions.
+Credentials are stored in Home Assistant `input_text` helpers and mirrored to the screen through ESPHome's Home Assistant text platform. The password helper uses password mode, but Home Assistant administrators can access its state. The panel receives credentials when **Save and sign in** is pressed; no credential is written to ESP32 NVS. The HTTP client clears its temporary credential and request-body buffers after starting the sign-in request. Session cookies and resolved stream URLs are kept in panel RAM. HTTPS requests are bounded and redirects are restricted to the same Filmix origin. Home Assistant receives only media-player state enumeration and the selected playback/control actions.
 
 Filmix itself receives the sign-in credentials and subsequent requests from the panel. The selected media player receives the resolved stream URL when playback is started.
 
