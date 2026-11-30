@@ -59,7 +59,7 @@ class FilmixTile final : public tessera::Tile {
       proxy.enabled = !proxy.host.empty();
     }
     plugin_->set_proxy(proxy);
-    plugin_->set_auto_proxy(proxy_url.empty() && proxy.host.empty());
+    plugin_->set_auto_proxy(false);  // Automatic proxy discovery is temporarily disabled.
     auto *name = ui::label(c.parent, Font::TITLE, theme::INK);
     ui::set_text(name, plugin_->text("filmix.title"));
     lv_obj_set_width(name, c.width);
