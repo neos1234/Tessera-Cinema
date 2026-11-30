@@ -6,7 +6,7 @@
     "filmix.title": "Filmix",
     "filmix.connecting": "Подключаемся к Filmix…",
     "filmix.catalog_hint": "Выберите фильм или введите запрос",
-    "filmix.login_hint": "Введите данные аккаунта",
+    "filmix.login_hint": "Настройте аккаунт в настройках плагина Tessera.",
     "filmix.command_sent": "Команда отправлена проигрывателю",
     "filmix.play_failed": "Не удалось запустить воспроизведение",
     "filmix.query": "Название фильма или сериала",
