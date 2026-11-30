@@ -3,6 +3,7 @@
 #ifdef USE_ESP32
 #include "esp_http_client.h"
 #include "filmix_protocol.h"
+#include "filmix_proxy_manager.h"
 
 #include <cstdint>
 #include <algorithm>
@@ -36,7 +37,8 @@ struct HttpResponse {
 // take() moves the completed result to the caller; all response headers (including repeated Set-Cookie) are retained.
 class HttpTransport {
  public:
-  void set_proxy(const HttpProxy &proxy) { proxy_ = proxy; }
+  void set_proxy(const HttpProxy &proxy) { proxy_ = proxy; auto_proxy_ = false; }
+  void set_auto_proxy(bool enabled) { auto_proxy_ = enabled; }
   bool begin(const HttpRequest &request);
   bool busy() const;
   bool take(HttpResponse &response);
@@ -46,12 +48,16 @@ class HttpTransport {
   static esp_err_t event_handler(esp_http_client_event_t *event);
   void run();
   bool run_via_proxy(const HttpRequest &request, HttpResponse &response);
+  bool refresh_proxy_list();
 
   HttpRequest request_;
   HttpResponse response_;
   bool ready_ = false;
   bool busy_ = false;
   HttpProxy proxy_;
+  ProxyList proxy_list_;
+  bool auto_proxy_ = false;
+  uint32_t proxy_list_loaded_ms_ = 0;
 };
 }  // namespace filmix
 #endif  // USE_ESP32

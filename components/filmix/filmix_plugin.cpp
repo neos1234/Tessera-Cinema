@@ -51,8 +51,6 @@ class FilmixTile final : public tessera::Tile {
       }
     } else {
       proxy.host = c.options["proxy_host"] | "";
-      proxy.username = c.options["proxy_username"] | "";
-      proxy.password = c.options["proxy_password"] | "";
       const std::string proxy_port = c.options["proxy_port"] | "8080";
       char *port_end = nullptr;
       const unsigned long parsed_port = std::strtoul(proxy_port.c_str(), &port_end, 10);
@@ -61,6 +59,7 @@ class FilmixTile final : public tessera::Tile {
       proxy.enabled = !proxy.host.empty();
     }
     plugin_->set_proxy(proxy);
+    plugin_->set_auto_proxy(proxy_url.empty() && proxy.host.empty());
     auto *name = ui::label(c.parent, Font::TITLE, theme::INK);
     ui::set_text(name, plugin_->text("filmix.title"));
     lv_obj_set_width(name, c.width);

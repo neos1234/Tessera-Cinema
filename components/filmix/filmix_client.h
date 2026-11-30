@@ -25,6 +25,7 @@ class WebsiteClient {
   State state() const { return state_; }
   bool busy() const { return transport_.busy(); }
   void set_proxy(const HttpProxy &proxy) { transport_.set_proxy(proxy); }
+  void set_auto_proxy(bool enabled) { transport_.set_auto_proxy(enabled); }
   bool authorized() const { return session_ready_ && state_ != State::LOGGED_OUT && state_ != State::PRIMING && state_ != State::AUTHENTICATING && state_ != State::ERROR; }
   const std::string &error() const { return error_; }
   const std::vector<SearchItem> &results() const { return results_; }
