@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.18
+
+- Add stage-by-stage proxy diagnostics to ESPHome logs.
+- Show clearer network, TCP, HTTP CONNECT, authentication and TLS failure reasons in the Filmix card.
+- Never log proxy credentials or Filmix cookies.
+
+
 ## 0.1.14
 
 - Correct the manifest API compatibility declaration to 0.12.
