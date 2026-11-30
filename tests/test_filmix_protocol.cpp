@@ -29,6 +29,15 @@ int main() {
   assert(decoded=="https://cdn.example/movie.mp4");
   assert(!decode_hash2("#2not-valid",decoded,error));
   assert(!decode_hash2("plain",decoded,error));
+  HttpProxy proxy;
+  assert(parse_proxy_url("http://proxy.example:3128", proxy));
+  assert(proxy.enabled && proxy.scheme=="http" && proxy.host=="proxy.example" && proxy.port==3128);
+  assert(parse_proxy_url("socks5h://user:p%40ss@proxy.example:1080", proxy));
+  assert(proxy.scheme=="socks5h" && proxy.remote_dns && proxy.username=="user" && proxy.password=="p@ss");
+  assert(parse_proxy_url("socks4a://proxy.example", proxy));
+  assert(proxy.scheme=="socks4a" && proxy.remote_dns && proxy.port==1080);
+  assert(!parse_proxy_url("ftp://proxy.example:21", proxy));
+  assert(!parse_proxy_url("socks5://proxy.example:70000", proxy));
   CookieJar jar;
   assert(jar.store_set_cookie("PHPSESSID=abc123; Path=/; HttpOnly; Secure"));
   assert(jar.store_set_cookie("user=logged; Path=/"));
