@@ -28,6 +28,13 @@
     "summary": "Browse and play Filmix titles on the panel.",
     "card_main": "Open Filmix",
     "tile_open": "Filmix",
-    "tile_credentials": "Filmix account"
+    "tile_credentials": "Filmix account",
+    "tile_proxy": "HTTP proxy",
+    "tile_proxy_host": "Proxy host",
+    "tile_proxy_host_hint": "Hostname or IP address of an HTTP CONNECT proxy",
+    "tile_proxy_port": "Proxy port",
+    "tile_proxy_port_hint": "Defaults to 8080",
+    "tile_proxy_username": "Proxy username",
+    "tile_proxy_password": "Proxy password"
   }
 }
