@@ -25,27 +25,20 @@ tiles:
       - id: username
         kind: text
         label: tile_username
-        group: tile_credentials
       - id: password
         kind: text
         label: tile_password
         hint: tile_password_hint
-        group: tile_credentials
       - id: proxy_url
         kind: text
         label: tile_proxy_url
         hint: tile_proxy_url_hint
-        group: tile_proxy
       - id: proxy_host
         kind: text
         label: tile_proxy_host
-        hint: tile_proxy_host_hint
-        group: tile_proxy
       - id: proxy_port
         kind: text
         label: tile_proxy_port
-        hint: tile_proxy_port_hint
-        group: tile_proxy
 cards:
   - id: main
     name: card_main
