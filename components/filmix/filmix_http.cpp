@@ -6,6 +6,9 @@
 
 #include "esphome/components/network/util.h"
 #include "esp_crt_bundle.h"
+#include "esp_netif.h"
+#include "esp_wifi.h"
+#include "lwip/inet.h"
 #include "esp_log.h"
 
 #include <cerrno>
@@ -40,6 +43,45 @@ constexpr size_t MAX_REQUEST_COOKIE = 2048;
 constexpr size_t MAX_HEADERS = 48;
 constexpr size_t MAX_HEADER_BYTES = 4096;
 constexpr uint32_t REQUEST_TIMEOUT_MS = 15000;
+
+void log_network_diagnostics() {
+  ESP_LOGI(TAG, "network_diag connected=%s", esphome::network::is_connected() ? "yes" : "no");
+  esp_netif_t *netif = esp_netif_get_default_netif();
+  if (netif == nullptr) {
+    ESP_LOGW(TAG, "network_diag default_netif=none");
+  } else {
+    esp_netif_ip_info_t info = {};
+    const esp_err_t ip_err = esp_netif_get_ip_info(netif, &info);
+    if (ip_err == ESP_OK) {
+      ESP_LOGI(TAG, "network_diag ipv4=" IPSTR " netmask=" IPSTR " gateway=" IPSTR,
+               IP2STR(&info.ip), IP2STR(&info.netmask), IP2STR(&info.gw));
+    } else {
+      ESP_LOGW(TAG, "network_diag ip_info_error=%s", esp_err_to_name(ip_err));
+    }
+    const esp_netif_dns_type_t dns_types[] = {ESP_NETIF_DNS_MAIN, ESP_NETIF_DNS_BACKUP};
+    const char *dns_names[] = {"main", "backup"};
+    for (size_t i = 0; i < 2; ++i) {
+      esp_netif_dns_info_t dns = {};
+      const esp_err_t dns_err = esp_netif_get_dns_info(netif, dns_types[i], &dns);
+      if (dns_err == ESP_OK && dns.ip.type == ESP_IPADDR_TYPE_V4) {
+        ESP_LOGI(TAG, "network_diag dns_%s=" IPSTR, dns_names[i], IP2STR(&dns.ip.u_addr.ip4));
+      } else if (dns_err == ESP_OK) {
+        ESP_LOGI(TAG, "network_diag dns_%s=non_ipv4", dns_names[i]);
+      } else {
+        ESP_LOGW(TAG, "network_diag dns_%s_error=%s", dns_names[i], esp_err_to_name(dns_err));
+      }
+    }
+  }
+  wifi_ap_record_t ap = {};
+  const esp_err_t wifi_err = esp_wifi_sta_get_ap_info(&ap);
+  if (wifi_err == ESP_OK) {
+    ESP_LOGI(TAG, "network_diag wifi_ssid=%.*s rssi=%d channel=%u",
+             static_cast<int>(sizeof(ap.ssid)), reinterpret_cast<const char *>(ap.ssid),
+             static_cast<int>(ap.rssi), static_cast<unsigned>(ap.primary));
+  } else {
+    ESP_LOGW(TAG, "network_diag wifi_ap_info_error=%s", esp_err_to_name(wifi_err));
+  }
+}
 std::mutex transport_mutex;
 struct EventContext {
   HttpResponse *response;
@@ -183,6 +225,7 @@ bool parse_http_response(const std::string &raw, HttpResponse &response) {
 }  // namespace
 
 bool HttpTransport::refresh_proxy_list() {
+  log_network_diagnostics();
   constexpr const char *SOURCE =
       "https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt";
   HttpResponse source_response;
@@ -199,9 +242,13 @@ bool HttpTransport::refresh_proxy_list() {
   config.crt_bundle_attach = esp_crt_bundle_attach;
 #endif
   esp_http_client_handle_t client = esp_http_client_init(&config);
-  if (client == nullptr) return false;
+  if (client == nullptr) { ESP_LOGE(TAG, "stage=proxy_list result=failed reason=http_client_init"); return false; }
   const esp_err_t err = esp_http_client_perform(client);
   const int status = esp_http_client_get_status_code(client);
+  const int transport_errno = esp_http_client_get_errno(client);
+  ESP_LOGI(TAG, "stage=proxy_list_fetch esp_err=%s http_status=%d errno=%d bytes=%u overflow=%s",
+           esp_err_to_name(err), status, transport_errno,
+           static_cast<unsigned>(source_response.body.size()), context.overflow ? "yes" : "no");
   esp_http_client_cleanup(client);
   if (err != ESP_OK || context.overflow || status < 200 || status >= 300 ||
       source_response.body.empty()) {
@@ -312,6 +359,7 @@ void HttpTransport::run() {
     request = request_;
   }
   HttpResponse result;
+  log_network_diagnostics();
   if (!esphome::network::is_connected()) {
     result.error = "Сеть: панель не подключена к Wi-Fi";
     ESP_LOGE(TAG, "stage=network result=failed reason=not_connected");
