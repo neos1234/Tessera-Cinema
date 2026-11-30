@@ -4,6 +4,7 @@
 #include "esp_http_client.h"
 
 #include <cstdint>
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <string>
