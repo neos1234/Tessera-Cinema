@@ -3,8 +3,11 @@ name: Filmix ESP32 build
 on:
   pull_request:
   push:
-    branches: [main, proxy-api-026-review, 0.1.22]
+    branches: [main, proxy-api-026-review, 0.1.22, release/0.1.22]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   jc4880p443:
@@ -81,3 +84,14 @@ jobs:
           path: filmix-plugin/artifacts/filmix-jc4880p443.bin
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GitHub release
+        if: github.ref == 'refs/heads/release/0.1.22'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: 0.1.22
+          target_commitish: release/0.1.22
+          name: Tessera Cinema 0.1.22
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: filmix-plugin/artifacts/filmix-jc4880p443.bin
