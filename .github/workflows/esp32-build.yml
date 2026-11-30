@@ -1,0 +1,55 @@
+name: Filmix ESP32 build
+
+on:
+  pull_request:
+  push:
+    branches: [proxy-api-026-review]
+  workflow_dispatch:
+
+jobs:
+  jc4880p443:
+    name: Compile JC4880P443 with Tessera dev firmware
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Filmix plugin
+        uses: actions/checkout@v4
+        with:
+          path: filmix-plugin
+
+      - name: Install ESPHome
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install esphome==2026.9.1
+
+      - name: Create CI-only screen configuration
+        working-directory: filmix-plugin
+        run: |
+          mkdir -p .ci
+          cat > .ci/jc4880p443.yaml <<'YAML'
+          substitutions:
+            GITHUB_REF: "dev"
+            DEVICE_NAME: "filmix-ci"
+            DEVICE_FRIENDLY_NAME: "Filmix CI"
+          packages:
+            display:
+              url: https://github.com/MaxGramser/homeassistant_espscreen
+              ref: dev
+              files: [packages/jc4880p443.yaml]
+            filmix_plugin: !include ../plugin.yaml
+          external_components:
+            - source:
+                type: local
+                path: ../components
+              components: [filmix]
+          YAML
+          cat > .ci/secrets.yaml <<'YAML'
+          wifi_ssid: "ci-placeholder"
+          wifi_password: "ci-placeholder"
+          api_encryption_key: "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="
+          ota_password: "ci-placeholder"
+          ap_password: "ci-placeholder"
+          YAML
+
+      - name: Compile ESP32-P4 firmware
+        working-directory: filmix-plugin
+        run: esphome compile .ci/jc4880p443.yaml
