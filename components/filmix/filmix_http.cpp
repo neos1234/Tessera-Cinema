@@ -5,6 +5,7 @@
 
 #include "esphome/components/network/util.h"
 #include "esp_crt_bundle.h"
+#include "esp_log.h"
 
 #include <cerrno>
 #include <cstdlib>
@@ -29,6 +30,7 @@
 
 namespace filmix {
 namespace {
+static const char *const TAG = "filmix_proxy";
 constexpr size_t MAX_BODY = 256 * 1024;
 constexpr size_t MAX_REQUEST_BODY = 16 * 1024;
 constexpr size_t MAX_REQUEST_URL = 2048;
@@ -240,9 +242,16 @@ void HttpTransport::run() {
   }
   HttpResponse result;
   if (!esphome::network::is_connected()) {
-    result.error = "Панель не подключена к сети";
+    result.error = "Сеть: панель не подключена к Wi-Fi";
+    ESP_LOGE(TAG, "stage=network result=failed reason=not_connected");
   } else if (valid_proxy(proxy_)) {
-    if (!run_via_proxy(request, result) && result.error.empty()) result.error = "Ошибка HTTPS через прокси";
+    ESP_LOGI(TAG, "stage=proxy_start host=%s port=%u auth=%s", proxy_.host.c_str(),
+             static_cast<unsigned>(proxy_.port), proxy_.username.empty() ? "no" : "yes");
+    if (!run_via_proxy(request, result) && result.error.empty()) result.error = "Прокси: неизвестная ошибка";
+    if (result.error.empty())
+      ESP_LOGI(TAG, "stage=request result=ok http_status=%d", result.status);
+    else
+      ESP_LOGE(TAG, "stage=request result=failed detail=%s", result.error.c_str());
   } else {
     EventContext context{&result};
     esp_http_client_config_t config = {};
@@ -310,7 +319,13 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
   std::string target_host, target_path;
   if (!parse_https_url(request.url, target_host, target_path)) { response.error = "Недопустимый HTTPS-адрес"; return false; }
   int sock = -1;
-  if (!connect_socket(proxy_.host, proxy_.port, sock)) { response.error = "Не удалось подключиться к прокси"; return false; }
+  if (!connect_socket(proxy_.host, proxy_.port, sock)) {
+    response.error = "Прокси: DNS или TCP-подключение не удалось (проверьте адрес, порт и доступность)";
+    ESP_LOGE(TAG, "stage=tcp_connect result=failed host=%s port=%u errno=%d",
+             proxy_.host.c_str(), static_cast<unsigned>(proxy_.port), errno);
+    return false;
+  }
+  ESP_LOGI(TAG, "stage=tcp_connect result=ok");
   std::string connect_request = "CONNECT " + target_host + ":443 HTTP/1.1\r\nHost: " + target_host + ":443\r\nConnection: Keep-Alive\r\n";
   if (!proxy_.username.empty()) {
     if (proxy_.username.find_first_of("\r\n") != std::string::npos || proxy_.password.find_first_of("\r\n") != std::string::npos) {
@@ -319,13 +334,26 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
     connect_request += "Proxy-Authorization: Basic " + base64_encode(proxy_.username + ":" + proxy_.password) + "\r\n";
   }
   connect_request += "\r\n";
-  if (!socket_send_all(sock, connect_request)) { close(sock); response.error = "Прокси не принял CONNECT"; return false; }
-  std::string proxy_response;
-  if (!read_until_headers(sock, proxy_response)) { close(sock); response.error = "Нет ответа от прокси"; return false; }
-  const size_t status_end=proxy_response.find("\r\n"), space=proxy_response.find(' ');
-  if(status_end==std::string::npos||space==std::string::npos||space>status_end||atoi(proxy_response.substr(space+1,status_end-space-1).c_str())!=200){
-    close(sock); response.error="Прокси отклонил CONNECT"; return false;
+  if (!socket_send_all(sock, connect_request)) {
+    close(sock); response.error = "HTTP CONNECT: не удалось отправить запрос прокси";
+    ESP_LOGE(TAG, "stage=http_connect_send result=failed"); return false;
   }
+  std::string proxy_response;
+  if (!read_until_headers(sock, proxy_response)) {
+    close(sock); response.error = "HTTP CONNECT: прокси не ответил или истёк тайм-аут";
+    ESP_LOGE(TAG, "stage=http_connect_response result=timeout_or_invalid"); return false;
+  }
+  const size_t status_end=proxy_response.find("\r\n"), space=proxy_response.find(' ');
+  const int proxy_status = (status_end != std::string::npos && space != std::string::npos && space < status_end)
+      ? atoi(proxy_response.substr(space + 1, status_end - space - 1).c_str()) : 0;
+  if (proxy_status != 200) {
+    close(sock);
+    response.error = proxy_status == 407 ? "HTTP CONNECT: прокси требует авторизацию (407)" :
+        "HTTP CONNECT: прокси отклонил туннель, код " + std::to_string(proxy_status);
+    ESP_LOGE(TAG, "stage=http_connect result=rejected status=%d", proxy_status);
+    return false;
+  }
+  ESP_LOGI(TAG, "stage=http_connect result=ok status=200");
 
   mbedtls_ssl_context ssl;
   mbedtls_ssl_config conf;
@@ -359,10 +387,12 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
     if (handshake != 0) {
       char detail[128] = {};
       mbedtls_strerror(handshake, detail, sizeof(detail));
-      response.error = std::string("TLS через прокси: ") + detail;
+      response.error = std::string("TLS Filmix через прокси: ") + detail;
+      ESP_LOGE(TAG, "stage=tls_filmix result=failed code=%d detail=%s", handshake, detail);
       break;
     }
     handshake_done = true;
+    ESP_LOGI(TAG, "stage=tls_filmix result=ok");
     std::string outgoing=request.method+" "+target_path+" HTTP/1.1\r\nHost: "+target_host+"\r\nConnection: close\r\n";
     if(!request.cookie.empty())outgoing+="Cookie: "+request.cookie+"\r\n";
     if(!request.referer.empty())outgoing+="Referer: "+request.referer+"\r\n";
@@ -383,7 +413,11 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
       else if(n==0||n==MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY)break;
       else if(n==MBEDTLS_ERR_SSL_WANT_READ||n==MBEDTLS_ERR_SSL_WANT_WRITE)continue;
       else{response.error="Ошибка чтения HTTPS через прокси";break;}}
-    if(response.error.empty()&&!parse_http_response(raw,response))response.error="Некорректный ответ Filmix";
+    if (response.error.empty() && !parse_http_response(raw, response))
+      response.error = "HTTP Filmix: некорректный или неполный ответ";
+    if (response.error.empty())
+      ESP_LOGI(TAG, "stage=filmix_http result=ok status=%d bytes=%u", response.status,
+               static_cast<unsigned>(response.body.size()));
     ok=response.error.empty();
   } while(false);
   if (handshake_done) mbedtls_ssl_close_notify(&ssl);
