@@ -55,22 +55,7 @@ void erase_secret(std::string &value) {
 }
 
 bool valid_proxy(const HttpProxy &proxy) {
-  return proxy.enabled && !proxy.host.empty() && proxy.port != 0 && proxy.host.size() <= 255 &&
-         proxy.username.size() <= 128 && proxy.password.size() <= 256;
-}
-std::string base64_encode(const std::string &input) {
-  static constexpr char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  std::string out; out.reserve(((input.size() + 2) / 3) * 4);
-  for (size_t i = 0; i < input.size(); i += 3) {
-    const uint32_t a = static_cast<unsigned char>(input[i]);
-    const uint32_t b = i + 1 < input.size() ? static_cast<unsigned char>(input[i + 1]) : 0;
-    const uint32_t d = i + 2 < input.size() ? static_cast<unsigned char>(input[i + 2]) : 0;
-    const uint32_t n = (a << 16) | (b << 8) | d;
-    out.push_back(alphabet[(n >> 18) & 63]); out.push_back(alphabet[(n >> 12) & 63]);
-    out.push_back(i + 1 < input.size() ? alphabet[(n >> 6) & 63] : '=');
-    out.push_back(i + 2 < input.size() ? alphabet[n & 63] : '=');
-  }
-  return out;
+  return proxy.enabled && !proxy.host.empty() && proxy.port != 0 && proxy.host.size() <= 255;
 }
 bool parse_https_url(const std::string &url, std::string &host, std::string &path) {
   constexpr char prefix[] = "https://";
@@ -135,16 +120,13 @@ bool socket_read_exact(int sock, char *out, size_t length) {
 }
 bool socks_tunnel(int sock, const HttpProxy &proxy, const std::string &host, uint16_t port, std::string &error) {
   if(proxy.scheme=="socks5" || proxy.scheme=="socks5h") {
-    std::string greeting; greeting.push_back(5); greeting.push_back(proxy.username.empty()?1:2);
-    greeting.push_back(0); if(!proxy.username.empty())greeting.push_back(2);
-    char reply[2]={};
-    if(!socket_send_all(sock,greeting)||!socket_read_exact(sock,reply,2)||reply[0]!=5||reply[1]==255) { error="SOCKS5: сервер не принял методы авторизации"; return false; }
-    if(reply[1]==2) {
-      if(proxy.username.empty()||proxy.username.size()>255||proxy.password.size()>255) {error="SOCKS5: неверные данные авторизации";return false;}
-      std::string auth;auth.push_back(1);auth.push_back(static_cast<char>(proxy.username.size()));auth+=proxy.username;
-      auth.push_back(static_cast<char>(proxy.password.size()));auth+=proxy.password;
-      char ar[2]={};if(!socket_send_all(sock,auth)||!socket_read_exact(sock,ar,2)||ar[1]!=0){error="SOCKS5: ошибка авторизации";return false;}
-    } else if(reply[1]!=0) {error="SOCKS5: выбран неподдерживаемый метод авторизации";return false;}
+    const char greeting[] = {5, 1, 0};
+    char reply[2] = {};
+    if(!socket_send_all(sock,std::string(greeting, sizeof(greeting))) ||
+       !socket_read_exact(sock,reply,2) || reply[0]!=5 || reply[1]!=0) {
+      error = "SOCKS5: сервер не принимает соединения без авторизации";
+      return false;
+    }
     std::string req;req.push_back(5);req.push_back(1);req.push_back(0);
     if(proxy.remote_dns) {
       if(host.empty()||host.size()>255){error="SOCKS5: недопустимое доменное имя";return false;}
@@ -170,7 +152,7 @@ bool socks_tunnel(int sock, const HttpProxy &proxy, const std::string &host, uin
       if(getaddrinfo(host.c_str(),nullptr,&hints,&res)!=0||!res){if(res)freeaddrinfo(res);error="SOCKS4: локальный DNS не разрешил адрес назначения";return false;}
       const auto *a=reinterpret_cast<const sockaddr_in *>(res->ai_addr);req.append(reinterpret_cast<const char *>(&a->sin_addr),4);freeaddrinfo(res);
     }
-    req+=proxy.username;req.push_back(0);if(proxy.remote_dns){req+=host;req.push_back(0);}
+    req.push_back(0);if(proxy.remote_dns){req+=host;req.push_back(0);}
     char reply[8]={};if(!socket_send_all(sock,req)||!socket_read_exact(sock,reply,8)||static_cast<unsigned char>(reply[1])!=90){error="SOCKS4: сервер отклонил соединение";return false;}
     return true;
   }
@@ -334,7 +316,7 @@ void HttpTransport::run() {
     result.error = "Сеть: панель не подключена к Wi-Fi";
     ESP_LOGE(TAG, "stage=network result=failed reason=not_connected");
   } else if (proxy_.enabled && !valid_proxy(proxy_)) {
-    result.error = "Некорректная строка прокси: проверьте схему, адрес, порт и авторизацию";
+    result.error = "Некорректная строка прокси: проверьте схему, адрес и порт";
   } else if (auto_proxy_) {
     const uint32_t now = static_cast<uint32_t>(esp_timer_get_time() / 1000ULL);
     constexpr uint32_t PROXY_REFRESH_MS = 6U * 60U * 60U * 1000U;
@@ -364,8 +346,8 @@ void HttpTransport::run() {
         ESP_LOGE(TAG, "stage=request result=failed detail=%s", result.error.c_str());
     }
   } else if (valid_proxy(proxy_)) {
-    ESP_LOGI(TAG, "stage=proxy_start host=%s port=%u auth=%s", proxy_.host.c_str(),
-             static_cast<unsigned>(proxy_.port), proxy_.username.empty() ? "no" : "yes");
+    ESP_LOGI(TAG, "stage=proxy_start host=%s port=%u", proxy_.host.c_str(),
+             static_cast<unsigned>(proxy_.port));
     if (!run_via_proxy(request, result) && result.error.empty()) result.error = "Прокси: неизвестная ошибка";
     if (result.error.empty())
       ESP_LOGI(TAG, "stage=request result=ok http_status=%d", result.status);
@@ -452,12 +434,6 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
     ESP_LOGI(TAG, "stage=socks_connect result=ok protocol=%s", proxy_.scheme.c_str());
   } else {
     std::string connect_request = "CONNECT " + target_host + ":443 HTTP/1.1\r\nHost: " + target_host + ":443\r\nConnection: Keep-Alive\r\n";
-    if (!proxy_.username.empty()) {
-      if (proxy_.username.find_first_of("\r\n") != std::string::npos || proxy_.password.find_first_of("\r\n") != std::string::npos) {
-        close(sock); response.error = "Недопустимые данные прокси"; return false;
-      }
-      connect_request += "Proxy-Authorization: Basic " + base64_encode(proxy_.username + ":" + proxy_.password) + "\r\n";
-    }
     connect_request += "\r\n";
     if (!socket_send_all(sock, connect_request)) {
       close(sock); response.error = "HTTP CONNECT: не удалось отправить запрос прокси";
