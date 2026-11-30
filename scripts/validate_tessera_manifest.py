@@ -12,7 +12,7 @@ import yaml
 
 MANIFEST_PATH = Path("tessera-plugin.yaml")
 SUPPORTED_TESSERA_API = "0.12"
-VERSION_PATTERN = re.compile(r"^\\d+\\.\\d+\\.\\d+$")
+VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
 HOST_LABEL_PATTERN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
 
 
