@@ -24,6 +24,7 @@ class WebsiteClient {
   enum class State { LOGGED_OUT, PRIMING, AUTHENTICATING, READY, SEARCHING, WARMING, PLAYER_DATA, DETAIL, MANIFEST, PLAYABLE, ERROR };
   State state() const { return state_; }
   bool busy() const { return transport_.busy(); }
+  void set_proxy(const HttpProxy &proxy) { transport_.set_proxy(proxy); }
   bool authorized() const { return session_ready_ && state_ != State::LOGGED_OUT && state_ != State::PRIMING && state_ != State::AUTHENTICATING && state_ != State::ERROR; }
   const std::string &error() const { return error_; }
   const std::vector<SearchItem> &results() const { return results_; }

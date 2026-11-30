@@ -4,6 +4,19 @@
 #include "filmix_protocol.h"
 
 #include "esphome/components/network/util.h"
+#include "esp_crt_bundle.h"
+
+#include <cerrno>
+#include <cstdlib>
+#include <netdb.h>
+#include <sys/socket.h>
+#include <sys/time.h>
+#include <unistd.h>
+
+#include "mbedtls/ssl.h"
+#include "mbedtls/error.h"
+#include "mbedtls/entropy.h"
+#include "mbedtls/ctr_drbg.h"
 
 #include <algorithm>
 #include <cctype>
@@ -11,9 +24,6 @@
 #include <mutex>
 
 #include "esp_http_client.h"
-#if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
-#include "esp_crt_bundle.h"
-#endif
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -38,6 +48,101 @@ void erase_secret(std::string &value) {
     for (size_t i = 0; i < value.size(); ++i) bytes[i] = 0;
   }
   value.clear();
+}
+
+bool valid_proxy(const HttpProxy &proxy) {
+  return proxy.enabled && !proxy.host.empty() && proxy.port != 0 && proxy.host.size() <= 255 &&
+         proxy.username.size() <= 128 && proxy.password.size() <= 256;
+}
+std::string base64_encode(const std::string &input) {
+  static constexpr char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  std::string out; out.reserve(((input.size() + 2) / 3) * 4);
+  for (size_t i = 0; i < input.size(); i += 3) {
+    const uint32_t a = static_cast<unsigned char>(input[i]);
+    const uint32_t b = i + 1 < input.size() ? static_cast<unsigned char>(input[i + 1]) : 0;
+    const uint32_t d = i + 2 < input.size() ? static_cast<unsigned char>(input[i + 2]) : 0;
+    const uint32_t n = (a << 16) | (b << 8) | d;
+    out.push_back(alphabet[(n >> 18) & 63]); out.push_back(alphabet[(n >> 12) & 63]);
+    out.push_back(i + 1 < input.size() ? alphabet[(n >> 6) & 63] : '=');
+    out.push_back(i + 2 < input.size() ? alphabet[n & 63] : '=');
+  }
+  return out;
+}
+bool parse_https_url(const std::string &url, std::string &host, std::string &path) {
+  constexpr char prefix[] = "https://";
+  if (url.rfind(prefix, 0) != 0) return false;
+  const size_t host_start = sizeof(prefix) - 1, slash = url.find('/', host_start);
+  const size_t end = slash == std::string::npos ? url.size() : slash;
+  host = url.substr(host_start, end - host_start); path = slash == std::string::npos ? "/" : url.substr(slash);
+  return !host.empty() && host.size() <= 255 && host.find_first_of("\r\n") == std::string::npos &&
+         !path.empty() && path.find_first_of("\r\n") == std::string::npos;
+}
+bool connect_socket(const std::string &host, uint16_t port, int &sock) {
+  sock = -1; char port_text[8]; snprintf(port_text, sizeof(port_text), "%u", static_cast<unsigned>(port));
+  addrinfo hints = {}; hints.ai_socktype = SOCK_STREAM; hints.ai_family = AF_UNSPEC; addrinfo *res = nullptr;
+  if (getaddrinfo(host.c_str(), port_text, &hints, &res) != 0) return false;
+  for (addrinfo *p = res; p != nullptr; p = p->ai_next) {
+    const int fd = socket(p->ai_family, p->ai_socktype, p->ai_protocol); if (fd < 0) continue;
+    timeval tv = {}; tv.tv_sec = REQUEST_TIMEOUT_MS / 1000; tv.tv_usec = (REQUEST_TIMEOUT_MS % 1000) * 1000;
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)); setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    if (connect(fd, p->ai_addr, p->ai_addrlen) == 0) { sock = fd; freeaddrinfo(res); return true; }
+    close(fd);
+  }
+  freeaddrinfo(res); return false;
+}
+int tls_send(void *ctx, const unsigned char *data, size_t len) {
+  const int sock = *static_cast<int *>(ctx); const int ret = send(sock, data, len, 0);
+  if (ret >= 0) return ret; if (errno == EAGAIN || errno == EWOULDBLOCK) return MBEDTLS_ERR_SSL_TIMEOUT;
+  return -1;
+}
+int tls_recv(void *ctx, unsigned char *data, size_t len) {
+  const int sock = *static_cast<int *>(ctx); const int ret = recv(sock, data, len, 0);
+  if (ret > 0) return ret; if (ret == 0) return MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY;
+  if (errno == EAGAIN || errno == EWOULDBLOCK) return MBEDTLS_ERR_SSL_TIMEOUT;
+  return -1;
+}
+bool socket_send_all(int sock, const std::string &data) {
+  size_t sent = 0; while (sent < data.size()) { const ssize_t n = send(sock, data.data()+sent, data.size()-sent, 0); if (n <= 0) return false; sent += n; } return true;
+}
+bool read_until_headers(int sock, std::string &data) {
+  char buffer[1024];
+  while (data.find("\r\n\r\n") == std::string::npos && data.size() < MAX_HEADER_BYTES + 16) {
+    const ssize_t n = recv(sock, buffer, sizeof(buffer), 0); if (n <= 0) return false; data.append(buffer, static_cast<size_t>(n));
+  }
+  return data.find("\r\n\r\n") != std::string::npos;
+}
+bool decode_chunked(const std::string &encoded, std::string &decoded) {
+  size_t pos = 0;
+  while (pos < encoded.size()) {
+    const size_t line_end = encoded.find("\r\n", pos); if (line_end == std::string::npos || line_end-pos > 32) return false;
+    const std::string size_text = encoded.substr(pos, line_end-pos); char *end = nullptr;
+    const unsigned long size = strtoul(size_text.c_str(), &end, 16); if (end == size_text.c_str()) return false;
+    pos = line_end + 2; if (size == 0) return true;
+    if (size > MAX_BODY-decoded.size() || pos+size+2 > encoded.size()) return false;
+    decoded.append(encoded, pos, size); pos += size; if (encoded.compare(pos, 2, "\r\n") != 0) return false; pos += 2;
+  }
+  return false;
+}
+bool parse_http_response(const std::string &raw, HttpResponse &response) {
+  const size_t header_end = raw.find("\r\n\r\n"); if (header_end == std::string::npos || header_end > MAX_HEADER_BYTES) return false;
+  const size_t status_end = raw.find("\r\n"); if (status_end == std::string::npos) return false;
+  const size_t first_space = raw.find(' '); if (first_space == std::string::npos || first_space > status_end) return false;
+  response.status = atoi(raw.substr(first_space+1, status_end-first_space-1).c_str());
+  size_t line=status_end+2, header_bytes=0;
+  while (line < header_end) {
+    const size_t end=raw.find("\r\n",line); if(end==std::string::npos||end==line) break;
+    const size_t colon=raw.find(':',line); if(colon==std::string::npos||colon>end) return false;
+    std::string name=raw.substr(line,colon-line); std::transform(name.begin(),name.end(),name.begin(),[](unsigned char ch){return static_cast<char>(std::tolower(ch));});
+    std::string value=raw.substr(colon+1,end-colon-1); while(!value.empty()&&(value.front()==' '||value.front()=='\t')) value.erase(value.begin());
+    if(response.headers.size()>=MAX_HEADERS||header_bytes+name.size()+value.size()>MAX_HEADER_BYTES) return false;
+    response.headers.emplace_back(std::move(name),std::move(value)); header_bytes+=response.headers.back().first.size()+response.headers.back().second.size(); line=end+2;
+  }
+  std::string transfer_encoding, content_length;
+  for(const auto &h:response.headers){if(h.first=="transfer-encoding")transfer_encoding=h.second;if(h.first=="content-length")content_length=h.second;}
+  const size_t body_start=header_end+4; const std::string encoded=raw.substr(body_start);
+  if(transfer_encoding.find("chunked")!=std::string::npos) return decode_chunked(encoded,response.body);
+  if(!content_length.empty()){const size_t length=strtoul(content_length.c_str(),nullptr,10);if(length>MAX_BODY||encoded.size()<length)return false;response.body.assign(encoded.data(),length);return true;}
+  if(encoded.size()>MAX_BODY)return false; response.body=encoded; return true;
 }
 }  // namespace
 
@@ -136,6 +241,8 @@ void HttpTransport::run() {
   HttpResponse result;
   if (!esphome::network::is_connected()) {
     result.error = "Панель не подключена к сети";
+  } else if (valid_proxy(proxy_)) {
+    if (!run_via_proxy(request, result) && result.error.empty()) result.error = "Ошибка HTTPS через прокси";
   } else {
     EventContext context{&result};
     esp_http_client_config_t config = {};
@@ -195,6 +302,100 @@ void HttpTransport::run() {
     busy_ = false;
   }
 }
+
+bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &response) {
+#if !CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+  response.error = "Для HTTPS-прокси нужен сертификатный bundle"; return false;
+#else
+  std::string target_host, target_path;
+  if (!parse_https_url(request.url, target_host, target_path)) { response.error = "Недопустимый HTTPS-адрес"; return false; }
+  int sock = -1;
+  if (!connect_socket(proxy_.host, proxy_.port, sock)) { response.error = "Не удалось подключиться к прокси"; return false; }
+  std::string connect_request = "CONNECT " + target_host + ":443 HTTP/1.1\r\nHost: " + target_host + ":443\r\nConnection: Keep-Alive\r\n";
+  if (!proxy_.username.empty()) {
+    if (proxy_.username.find_first_of("\r\n") != std::string::npos || proxy_.password.find_first_of("\r\n") != std::string::npos) {
+      close(sock); response.error = "Недопустимые данные прокси"; return false;
+    }
+    connect_request += "Proxy-Authorization: Basic " + base64_encode(proxy_.username + ":" + proxy_.password) + "\r\n";
+  }
+  connect_request += "\r\n";
+  if (!socket_send_all(sock, connect_request)) { close(sock); response.error = "Прокси не принял CONNECT"; return false; }
+  std::string proxy_response;
+  if (!read_until_headers(sock, proxy_response)) { close(sock); response.error = "Нет ответа от прокси"; return false; }
+  const size_t status_end=proxy_response.find("\r\n"), space=proxy_response.find(' ');
+  if(status_end==std::string::npos||space==std::string::npos||space>status_end||atoi(proxy_response.substr(space+1,status_end-space-1).c_str())!=200){
+    close(sock); response.error="Прокси отклонил CONNECT"; return false;
+  }
+
+  mbedtls_ssl_context ssl;
+  mbedtls_ssl_config conf;
+  mbedtls_entropy_context entropy;
+  mbedtls_ctr_drbg_context ctr_drbg;
+  mbedtls_ssl_init(&ssl);
+  mbedtls_ssl_config_init(&conf);
+  mbedtls_entropy_init(&entropy);
+  mbedtls_ctr_drbg_init(&ctr_drbg);
+  bool ok = false;
+  bool handshake_done = false;
+  do {
+    if (mbedtls_ctr_drbg_seed(&ctr_drbg, mbedtls_entropy_func, &entropy,
+                              reinterpret_cast<const unsigned char *>("filmix-proxy"), 12) != 0) {
+      response.error = "Не удалось инициализировать TLS-генератор случайных чисел";
+      break;
+    }
+    if (mbedtls_ssl_config_defaults(&conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
+                                    MBEDTLS_SSL_PRESET_DEFAULT) != 0) break;
+    mbedtls_ssl_conf_rng(&conf, mbedtls_ctr_drbg_random, &ctr_drbg);
+    mbedtls_ssl_conf_authmode(&conf, MBEDTLS_SSL_VERIFY_REQUIRED);
+    if (esp_crt_bundle_attach(&conf) != ESP_OK) {
+      response.error = "Не удалось подключить сертификатный bundle";
+      break;
+    }
+    if (mbedtls_ssl_setup(&ssl, &conf) != 0 ||
+        mbedtls_ssl_set_hostname(&ssl, target_host.c_str()) != 0) break;
+    mbedtls_ssl_set_bio(&ssl,&sock,tls_send,tls_recv,nullptr);
+    int handshake;
+    do { handshake=mbedtls_ssl_handshake(&ssl); } while(handshake==MBEDTLS_ERR_SSL_WANT_READ||handshake==MBEDTLS_ERR_SSL_WANT_WRITE);
+    if (handshake != 0) {
+      char detail[128] = {};
+      mbedtls_strerror(handshake, detail, sizeof(detail));
+      response.error = std::string("TLS через прокси: ") + detail;
+      break;
+    }
+    handshake_done = true;
+    std::string outgoing=request.method+" "+target_path+" HTTP/1.1\r\nHost: "+target_host+"\r\nConnection: close\r\n";
+    if(!request.cookie.empty())outgoing+="Cookie: "+request.cookie+"\r\n";
+    if(!request.referer.empty())outgoing+="Referer: "+request.referer+"\r\n";
+    if(!request.content_type.empty())outgoing+="Content-Type: "+request.content_type+"\r\n";
+    if(!request.origin.empty())outgoing+="Origin: "+request.origin+"\r\n";
+    if(!request.user_agent.empty())outgoing+="User-Agent: "+request.user_agent+"\r\n";
+    if(!request.accept.empty())outgoing+="Accept: "+request.accept+"\r\n";
+    if(!request.x_requested_with.empty())outgoing+="X-Requested-With: "+request.x_requested_with+"\r\n";
+    if(request.method=="POST")outgoing+="Content-Length: "+std::to_string(request.body.size())+"\r\n";
+    outgoing+="\r\n"+request.body;
+    size_t sent=0;
+    while(sent<outgoing.size()){const int n=mbedtls_ssl_write(&ssl,reinterpret_cast<const unsigned char*>(outgoing.data()+sent),outgoing.size()-sent);
+      if(n>0)sent+=static_cast<size_t>(n);else if(n!=MBEDTLS_ERR_SSL_WANT_READ&&n!=MBEDTLS_ERR_SSL_WANT_WRITE){response.error="Не удалось отправить HTTPS-запрос через прокси";break;}}
+    if(!response.error.empty())break;
+    std::string raw; raw.reserve(8192); char buffer[4096];
+    while(raw.size()<=MAX_BODY+MAX_HEADER_BYTES){const int n=mbedtls_ssl_read(&ssl,reinterpret_cast<unsigned char*>(buffer),sizeof(buffer));
+      if(n>0){if(raw.size()+static_cast<size_t>(n)>MAX_BODY+MAX_HEADER_BYTES){response.error="Ответ Filmix превышает допустимый размер";break;}raw.append(buffer,static_cast<size_t>(n));}
+      else if(n==0||n==MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY)break;
+      else if(n==MBEDTLS_ERR_SSL_WANT_READ||n==MBEDTLS_ERR_SSL_WANT_WRITE)continue;
+      else{response.error="Ошибка чтения HTTPS через прокси";break;}}
+    if(response.error.empty()&&!parse_http_response(raw,response))response.error="Некорректный ответ Filmix";
+    ok=response.error.empty();
+  } while(false);
+  if (handshake_done) mbedtls_ssl_close_notify(&ssl);
+  mbedtls_ssl_free(&ssl);
+  mbedtls_ssl_config_free(&conf);
+  mbedtls_ctr_drbg_free(&ctr_drbg);
+  mbedtls_entropy_free(&entropy);
+  close(sock);
+  return ok;
+#endif
+}
+
 }  // namespace filmix
 
 #endif  // USE_ESP32

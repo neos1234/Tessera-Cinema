@@ -28,6 +28,13 @@
     "summary": "Фильмы и сериалы Filmix прямо на панели.",
     "card_main": "Открыть Filmix",
     "tile_open": "Filmix",
-    "tile_credentials": "Учётные данные Filmix"
+    "tile_credentials": "Учётные данные Filmix",
+    "tile_proxy": "HTTP-прокси",
+    "tile_proxy_host": "Адрес прокси",
+    "tile_proxy_host_hint": "Имя хоста или IP-адрес HTTP-прокси с поддержкой CONNECT",
+    "tile_proxy_port": "Порт прокси",
+    "tile_proxy_port_hint": "По умолчанию 8080",
+    "tile_proxy_username": "Логин прокси",
+    "tile_proxy_password": "Пароль прокси"
   }
 }

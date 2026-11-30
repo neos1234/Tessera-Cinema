@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.13
+
+- Add optional HTTP CONNECT proxy settings for Filmix HTTPS requests, including proxy authentication.
+- Preserve the required plugin API level 0.26.
+
+
 ## 0.1.12
 
 - Raise the required plugin API to 0.26 because grouped tile options require API 0.26.
