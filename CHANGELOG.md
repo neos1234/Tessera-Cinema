@@ -1,14 +1,17 @@
 # Changelog
 
+## 0.1.14
+
+- Correct the manifest API compatibility declaration to 0.12.
+- Align the README and changelog with the manifest; no runtime behavior change.
+
 ## 0.1.13
 
 - Add optional HTTP CONNECT proxy settings for Filmix HTTPS requests, including proxy authentication.
-- Preserve the required plugin API level 0.26.
-
+- Keep TLS end-to-end to Filmix through the proxy tunnel.
 
 ## 0.1.12
 
-- Raise the required plugin API to 0.26 because grouped tile options require API 0.26.
 - Keep the username and password options grouped in the Filmix tile inspector.
 - Document that password masking is not available through the currently accepted tile-option schema; treat the password as potentially visible in Screen Manager.
 
