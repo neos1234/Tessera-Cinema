@@ -1,5 +1,5 @@
 id: filmix
-version: 0.1.2
+version: 0.1.3
 api: "0.12"
 icon: movie-open
 topics: [media]
@@ -15,6 +15,12 @@ permissions:
     - media_player.play_media
     - media_player.media_play_pause
     - media_player.media_stop
+tiles:
+  - id: open
+    name: tile_open
+    icon: movie-open
+    sizes: { min: 1x1, max: 2x2 }
+    memory: 900
 cards:
   - id: main
     name: card_main
