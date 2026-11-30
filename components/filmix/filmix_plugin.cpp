@@ -51,8 +51,6 @@ class FilmixTile final : public tessera::Tile {
       }
     } else {
       proxy.host = c.options["proxy_host"] | "";
-      proxy.username = c.options["proxy_username"] | "";
-      proxy.password = c.options["proxy_password"] | "";
       const std::string proxy_port = c.options["proxy_port"] | "8080";
       char *port_end = nullptr;
       const unsigned long parsed_port = std::strtoul(proxy_port.c_str(), &port_end, 10);
