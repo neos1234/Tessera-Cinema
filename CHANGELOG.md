@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.25
+
+- Remove unsupported `group` properties from tile options so the manifest remains compatible with plugin API `0.12`.
+
 ## 0.1.21
 
 - Fix translation key placement for proxy URL labels and hints in English and Russian catalogs.
