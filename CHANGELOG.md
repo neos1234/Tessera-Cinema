@@ -4,6 +4,7 @@
 
 - Raise the required plugin API to 0.26 because grouped tile options require API 0.26.
 - Keep the username and password options grouped in the Filmix tile inspector.
+- Document that password masking is not available through the currently accepted tile-option schema; treat the password as potentially visible in Screen Manager.
 
 ## 0.1.11
 
