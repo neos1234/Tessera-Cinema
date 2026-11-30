@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5
+
+- Use Home Assistant `input_text` helpers as the durable credential store.
+- Mirror the helpers into Tessera plugin settings; keep credentials out of ESP32 NVS.
+- Document the required username and password helpers.
+
+
 ## 0.1.4
 
 - Moved Filmix username and password entry to Tessera plugin settings.
