@@ -2,6 +2,7 @@
 #include "esphome/components/smart_display/keyboard_lvgl.h"
 #include "esphome/components/smart_display/calendar_paint.h"
 #include <algorithm>
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <utility>
@@ -42,6 +43,17 @@ class FilmixTile final : public tessera::Tile {
     username_ = c.options["username"] | "";
     password_ = c.options["password"] | "";
     plugin_->set_credentials(username_, password_);
+    filmix::HttpProxy proxy;
+    proxy.host = c.options["proxy_host"] | "";
+    proxy.username = c.options["proxy_username"] | "";
+    proxy.password = c.options["proxy_password"] | "";
+    const std::string proxy_port = c.options["proxy_port"] | "8080";
+    char *port_end = nullptr;
+    const unsigned long parsed_port = std::strtoul(proxy_port.c_str(), &port_end, 10);
+    proxy.port = (port_end != proxy_port.c_str() && *port_end == '\0' && parsed_port > 0 && parsed_port <= 65535)
+                     ? static_cast<uint16_t>(parsed_port) : 8080;
+    proxy.enabled = !proxy.host.empty();
+    plugin_->set_proxy(proxy);
     auto *name = ui::label(c.parent, Font::TITLE, theme::INK);
     ui::set_text(name, plugin_->text("filmix.title"));
     lv_obj_set_width(name, c.width);
