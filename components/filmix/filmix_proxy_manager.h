@@ -1,6 +1,6 @@
 #pragma once
-// Bounded, allocation-conscious parser and rotation policy for remotely supplied proxies.
-// Network fetching and health checks are deliberately owned by HttpTransport's worker.
+// Bounded parser and rotation policy for remotely supplied proxies.
+// Network fetching and health checks are owned by HttpTransport's worker.
 #ifdef USE_ESP32
 #include "filmix_protocol.h"
 
@@ -9,7 +9,6 @@
 #include <vector>
 
 namespace filmix {
-
 class ProxyList {
  public:
   static constexpr size_t MAX_ENTRIES = 256;
@@ -17,6 +16,7 @@ class ProxyList {
 
   bool parse(const std::string &text) {
     entries_.clear();
+    keys_.clear();
     cursor_ = 0;
     if (text.empty() || text.size() > MAX_SOURCE_BYTES) return false;
 
@@ -28,7 +28,6 @@ class ProxyList {
       pos = end + 1;
       if (line.empty() || line[0] == '#' || line[0] == ';') continue;
 
-      // Accept explicit schemes only. Guessing a protocol from host:port is unsafe.
       HttpProxy candidate;
       if (!parse_proxy_url(line, candidate)) continue;
       const std::string key = key_(candidate);
@@ -42,9 +41,7 @@ class ProxyList {
   bool empty() const { return entries_.empty(); }
   size_t size() const { return entries_.size(); }
   size_t index() const { return entries_.empty() ? 0 : cursor_ % entries_.size(); }
-  const HttpProxy *current() const {
-    return entries_.empty() ? nullptr : &entries_[index()];
-  }
+  const HttpProxy *current() const { return entries_.empty() ? nullptr : &entries_[index()]; }
   const HttpProxy *next() {
     if (entries_.empty()) return nullptr;
     cursor_ = (cursor_ + 1) % entries_.size();
@@ -63,13 +60,10 @@ class ProxyList {
     while (last > first && (s[last - 1] == ' ' || s[last - 1] == '\t')) --last;
     return s.substr(first, last - first);
   }
-
   static std::string key_(const HttpProxy &p) {
-    // Credentials are part of identity but are never exposed in diagnostics.
-    return p.scheme + "|" + p.host + "|" + std::to_string(p.port) + "|" +
-           p.username + "|" + p.password;
+    // Credentials are part of identity; never include this key in logs.
+    return p.scheme + "|" + p.host + "|" + std::to_string(p.port) + "|" + p.username + "|" + p.password;
   }
 };
-
 }  // namespace filmix
 #endif  // USE_ESP32
