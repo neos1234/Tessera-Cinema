@@ -1,5 +1,5 @@
 id: filmix
-version: 0.1.21
+version: 0.1.22
 api: "0.26"
 icon: movie-open
 topics: [media]
@@ -45,16 +45,6 @@ tiles:
         kind: text
         label: tile_proxy_port
         hint: tile_proxy_port_hint
-        group: tile_proxy
-      - id: proxy_username
-        kind: text
-        label: tile_proxy_username
-        hint: tile_proxy_username_hint
-        group: tile_proxy
-      - id: proxy_password
-        kind: text
-        label: tile_proxy_password
-        hint: tile_proxy_password_hint
         group: tile_proxy
 cards:
   - id: main
