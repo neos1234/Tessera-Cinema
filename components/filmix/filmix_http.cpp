@@ -91,13 +91,13 @@ bool connect_socket(const std::string &host, uint16_t port, int &sock) {
 int tls_send(void *ctx, const unsigned char *data, size_t len) {
   const int sock = *static_cast<int *>(ctx); const int ret = send(sock, data, len, 0);
   if (ret >= 0) return ret; if (errno == EAGAIN || errno == EWOULDBLOCK) return MBEDTLS_ERR_SSL_TIMEOUT;
-  return MBEDTLS_ERR_NET_SEND_FAILED;
+  return -1;
 }
 int tls_recv(void *ctx, unsigned char *data, size_t len) {
   const int sock = *static_cast<int *>(ctx); const int ret = recv(sock, data, len, 0);
   if (ret > 0) return ret; if (ret == 0) return MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY;
   if (errno == EAGAIN || errno == EWOULDBLOCK) return MBEDTLS_ERR_SSL_TIMEOUT;
-  return MBEDTLS_ERR_NET_RECV_FAILED;
+  return -1;
 }
 bool socket_send_all(int sock, const std::string &data) {
   size_t sent = 0; while (sent < data.size()) { const ssize_t n = send(sock, data.data()+sent, data.size()-sent, 0); if (n <= 0) return false; sent += n; } return true;
