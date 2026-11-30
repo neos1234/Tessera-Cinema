@@ -3,7 +3,7 @@ name: Filmix ESP32 build
 on:
   pull_request:
   push:
-    branches: [main, proxy-api-026-review]
+    branches: [main, proxy-api-026-review, 0.1.22]
   workflow_dispatch:
 
 jobs:
@@ -59,3 +59,25 @@ jobs:
       - name: Compile ESP32-P4 firmware
         working-directory: filmix-plugin
         run: esphome compile .ci/jc4880p443.yaml
+
+      - name: Collect firmware binary
+        working-directory: filmix-plugin
+        run: |
+          mkdir -p artifacts
+          firmware_path="$(find .esphome/build -type f -name firmware.bin -print -quit)"
+          if [ -z "$firmware_path" ]; then
+            echo "ESPHome build completed but firmware.bin was not found."
+            find .esphome/build -maxdepth 6 -type f | sort
+            exit 1
+          fi
+          cp "$firmware_path" artifacts/filmix-jc4880p443.bin
+          test -s artifacts/filmix-jc4880p443.bin
+          sha256sum artifacts/filmix-jc4880p443.bin
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmix-jc4880p443-firmware
+          path: filmix-plugin/artifacts/filmix-jc4880p443.bin
+          if-no-files-found: error
+          retention-days: 30
