@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.30
+
+- Temporarily disable automatic proxy discovery for Filmix.
+- Preserve manually configured HTTP/SOCKS proxy settings; use direct connection when no manual proxy is configured.
+
 ## 0.1.29
 
 - Reduce TLS record buffers to 4 KiB to lower contiguous internal-RAM demand on ESP32-P4.
