@@ -47,7 +47,7 @@ class HttpTransport {
   static void task_entry(void *arg);
   static esp_err_t event_handler(esp_http_client_event_t *event);
   void run();
-  bool run_via_proxy(const HttpRequest &request, HttpResponse &response);
+  bool run_https(const HttpRequest &request, HttpResponse &response);
   bool refresh_proxy_list();
 
   HttpRequest request_;

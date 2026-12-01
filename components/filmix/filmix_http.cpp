@@ -409,7 +409,7 @@ void HttpTransport::run() {
         ESP_LOGI(TAG, "stage=proxy_try index=%u total=%u protocol=%s",
                  static_cast<unsigned>(proxy_list_.index()),
                  static_cast<unsigned>(proxy_list_.size()), proxy_.scheme.c_str());
-        if (run_via_proxy(request, result)) {
+        if (run_https(request, result)) {
           ESP_LOGI(TAG, "stage=proxy_select result=ok index=%u status=%d",
                    static_cast<unsigned>(proxy_list_.index()), result.status);
           break;
@@ -422,58 +422,18 @@ void HttpTransport::run() {
   } else if (valid_proxy(proxy_)) {
     ESP_LOGI(TAG, "stage=proxy_start host=%s port=%u", proxy_.host.c_str(),
              static_cast<unsigned>(proxy_.port));
-    if (!run_via_proxy(request, result) && result.error.empty()) result.error = "Прокси: неизвестная ошибка";
+    if (!run_https(request, result) && result.error.empty()) result.error = "HTTPS: неизвестная ошибка";
     if (result.error.empty())
       ESP_LOGI(TAG, "stage=request result=ok http_status=%d", result.status);
     else
       ESP_LOGE(TAG, "stage=request result=failed detail=%s", result.error.c_str());
   } else {
-    EventContext context{&result};
-    esp_http_client_config_t config = {};
-    config.url = request.url.c_str();
-    config.method = request.method == "POST" ? HTTP_METHOD_POST : HTTP_METHOD_GET;
-    config.timeout_ms = REQUEST_TIMEOUT_MS;
-    config.disable_auto_redirect = true;
-    config.max_redirection_count = 0;
-    config.event_handler = &HttpTransport::event_handler;
-    config.user_data = &context;
-    config.buffer_size = 1024;
-#if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
-    config.crt_bundle_attach = esp_crt_bundle_attach;
-#endif
-    esp_http_client_handle_t client = esp_http_client_init(&config);
-    if (client == nullptr) {
-      result.error = "Не удалось запустить HTTPS-клиент";
-    } else {
-      if (!request.cookie.empty())
-        esp_http_client_set_header(client, "Cookie", request.cookie.c_str());
-      if (!request.referer.empty())
-        esp_http_client_set_header(client, "Referer", request.referer.c_str());
-      if (!request.content_type.empty())
-        esp_http_client_set_header(client, "Content-Type", request.content_type.c_str());
-      if (!request.origin.empty()) esp_http_client_set_header(client, "Origin", request.origin.c_str());
-      if (!request.user_agent.empty()) esp_http_client_set_header(client, "User-Agent", request.user_agent.c_str());
-      if (!request.accept.empty()) esp_http_client_set_header(client, "Accept", request.accept.c_str());
-      if (!request.x_requested_with.empty())
-        esp_http_client_set_header(client, "X-Requested-With", request.x_requested_with.c_str());
-      if (request.method == "POST")
-        esp_http_client_set_post_field(client, request.body.data(), request.body.size());
-      const bool tls_ready = tls_memory_preflight("direct_tls_preflight");
-      const esp_err_t err = tls_ready ? esp_http_client_perform(client) : ESP_ERR_NO_MEM;
-      result.status = tls_ready ? esp_http_client_get_status_code(client) : 0;
-      if (!tls_ready) {
-        result.error = "Недостаточно непрерывной внутренней памяти для HTTPS";
-      } else if (context.overflow) {
-        result.error = "Ответ Filmix превышает допустимый размер";
-        result.body.clear();
-        result.headers.clear();
-      } else if (err != ESP_OK) {
-        result.error = "Ошибка HTTPS-запроса";
-        result.body.clear();
-        result.headers.clear();
-      }
-      esp_http_client_cleanup(client);
-    }
+    if (!run_https(request, result) && result.error.empty())
+      result.error = "Ошибка прямого HTTPS-запроса";
+    if (result.error.empty())
+      ESP_LOGI(TAG, "stage=request result=ok http_status=%d", result.status);
+    else
+      ESP_LOGE(TAG, "stage=request result=failed detail=%s", result.error.c_str());
   }
   // The POST body may contain a password; erase the worker's copies before releasing the result.
   erase_secret(request.body);
@@ -490,21 +450,29 @@ void HttpTransport::run() {
   }
 }
 
-bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &response) {
+bool HttpTransport::run_https(const HttpRequest &request, HttpResponse &response) {
 #if !CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
-  response.error = "Для HTTPS-прокси нужен сертификатный bundle"; return false;
+  response.error = "Для HTTPS нужен сертификатный bundle"; return false;
 #else
   std::string target_host, target_path;
   if (!parse_https_url(request.url, target_host, target_path)) { response.error = "Недопустимый HTTPS-адрес"; return false; }
+  const bool use_proxy = valid_proxy(proxy_);
   int sock = -1;
-  if (!connect_socket(proxy_.host, proxy_.port, sock)) {
-    response.error = "Прокси: DNS или TCP-подключение не удалось (проверьте адрес, порт и доступность)";
-    ESP_LOGE(TAG, "stage=tcp_connect result=failed host=%s port=%u errno=%d",
-             proxy_.host.c_str(), static_cast<unsigned>(proxy_.port), errno);
+  const std::string &connect_host = use_proxy ? proxy_.host : target_host;
+  const uint16_t connect_port = use_proxy ? proxy_.port : 443;
+  if (!connect_socket(connect_host, connect_port, sock)) {
+    response.error = use_proxy
+        ? "Прокси: DNS или TCP-подключение не удалось (проверьте адрес, порт и доступность)"
+        : "Filmix: DNS или TCP-подключение не удалось";
+    ESP_LOGE(TAG, "stage=tcp_connect result=failed mode=%s host=%s port=%u errno=%d",
+             use_proxy ? "proxy" : "direct", connect_host.c_str(),
+             static_cast<unsigned>(connect_port), errno);
     return false;
   }
-  ESP_LOGI(TAG, "stage=tcp_connect result=ok");
-  if (proxy_.scheme.rfind("socks",0)==0) {
+  ESP_LOGI(TAG, "stage=tcp_connect result=ok mode=%s", use_proxy ? "proxy" : "direct");
+  if (!use_proxy) {
+    ESP_LOGI(TAG, "stage=tls_route mode=direct");
+  } else if (proxy_.scheme.rfind("socks",0)==0) {
     if (!socks_tunnel(sock, proxy_, target_host, 443, response.error)) {
       close(sock); ESP_LOGE(TAG, "stage=socks_connect result=failed"); return false;
     }
