@@ -1,6 +1,6 @@
 # Filmix for Tessera
 
-**Current version: 0.1.30** · **Target: JC4880P443 (Spalnya2)**
+**Current version: 0.1.31** · **Target: JC4880P443 (Spalnya2)**
 
 A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; this repository is the standalone source used by Tessera's **Add with a link** flow.
 
