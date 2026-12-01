@@ -45,18 +45,21 @@ constexpr size_t MAX_HEADERS = 48;
 constexpr size_t MAX_HEADER_BYTES = 4096;
 constexpr uint32_t REQUEST_TIMEOUT_MS = 15000;
 constexpr size_t MIN_TLS_INTERNAL_BLOCK = 160U * 1024U;
+// Match the exact capability mask seen in the failed 131073-byte allocation:
+// MALLOC_CAP_INTERNAL | MALLOC_CAP_DEFAULT == 0x1800 on ESP-IDF 5.5.5.
+constexpr uint32_t TLS_HEAP_CAPS = MALLOC_CAP_INTERNAL | MALLOC_CAP_DEFAULT;
 
 void log_tls_memory(const char *stage) {
-  const size_t free_bytes = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-  const size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-  ESP_LOGI(TAG, "stage=%s internal_free=%u largest_block=%u min_free=%u",
+  const size_t free_bytes = heap_caps_get_free_size(TLS_HEAP_CAPS);
+  const size_t largest = heap_caps_get_largest_free_block(TLS_HEAP_CAPS);
+  ESP_LOGI(TAG, "stage=%s tls_heap_free=%u largest_block=%u tls_heap_min_free=%u",
            stage, static_cast<unsigned>(free_bytes), static_cast<unsigned>(largest),
-           static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
+           static_cast<unsigned>(heap_caps_get_minimum_free_size(TLS_HEAP_CAPS)));
 }
 
 bool tls_memory_preflight(const char *stage) {
   log_tls_memory(stage);
-  const size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  const size_t largest = heap_caps_get_largest_free_block(TLS_HEAP_CAPS);
   if (largest < MIN_TLS_INTERNAL_BLOCK) {
     ESP_LOGE(TAG, "stage=%s result=skipped reason=internal_fragmentation largest_block=%u required=%u",
              stage, static_cast<unsigned>(largest),
@@ -542,10 +545,11 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
   bool ok = false;
   bool handshake_done = false;
   do {
-    const size_t internal_free = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    const size_t internal_largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    ESP_LOGI(TAG, "stage=tls_memory internal_free=%u largest_block=%u",
-             static_cast<unsigned>(internal_free), static_cast<unsigned>(internal_largest));
+    const size_t internal_free = heap_caps_get_free_size(TLS_HEAP_CAPS);
+    const size_t internal_largest = heap_caps_get_largest_free_block(TLS_HEAP_CAPS);
+    ESP_LOGI(TAG, "stage=tls_memory tls_heap_free=%u largest_block=%u caps=0x%04x",
+             static_cast<unsigned>(internal_free), static_cast<unsigned>(internal_largest),
+             static_cast<unsigned>(TLS_HEAP_CAPS));
     // ESP-IDF/MbedTLS may request a single 128 KiB internal allocation while
     // setting up TLS. If the largest contiguous block is smaller, some builds
     // abort inside the allocator instead of returning an error. Fail safely
