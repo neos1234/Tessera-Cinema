@@ -521,6 +521,18 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
     const size_t internal_largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     ESP_LOGI(TAG, "stage=tls_memory internal_free=%u largest_block=%u",
              static_cast<unsigned>(internal_free), static_cast<unsigned>(internal_largest));
+    // ESP-IDF/MbedTLS may request a single 128 KiB internal allocation while
+    // setting up TLS. If the largest contiguous block is smaller, some builds
+    // abort inside the allocator instead of returning an error. Fail safely
+    // before entering MbedTLS so a proxy attempt cannot reboot the panel.
+    constexpr size_t MIN_TLS_INTERNAL_BLOCK = 160U * 1024U;
+    if (internal_largest < MIN_TLS_INTERNAL_BLOCK) {
+      response.error = "Недостаточно непрерывной внутренней памяти для TLS через прокси";
+      ESP_LOGE(TAG, "stage=tls_setup result=skipped reason=internal_fragmentation largest_block=%u required=%u",
+               static_cast<unsigned>(internal_largest),
+               static_cast<unsigned>(MIN_TLS_INTERNAL_BLOCK));
+      break;
+    }
     if (mbedtls_ctr_drbg_seed(&ctr_drbg, mbedtls_entropy_func, &entropy,
                               reinterpret_cast<const unsigned char *>("filmix-proxy"), 12) != 0) {
       response.error = "Не удалось инициализировать TLS-генератор случайных чисел";
