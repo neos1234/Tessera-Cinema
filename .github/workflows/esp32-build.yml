@@ -3,7 +3,7 @@ name: Filmix ESP32 build
 on:
   pull_request:
   push:
-    branches: [main, proxy-api-026-review, 0.1.22, test/proxy-manager]
+    branches: [main, proxy-api-026-review, 0.1.22, test/proxy-manager, compat/esphome-2026.9.0]
   workflow_dispatch:
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
       - name: Install ESPHome
         run: |
           python -m pip install --upgrade pip
-          python -m pip install esphome==2026.9.1
+          python -m pip install esphome==2026.9.0
 
       - name: Create CI-only screen configuration
         working-directory: filmix-plugin
@@ -27,13 +27,13 @@ jobs:
           mkdir -p .ci
           cat > .ci/jc4880p443.yaml <<'YAML'
           substitutions:
-            GITHUB_REF: "dev"
+            GITHUB_REF: "b9c6a491e8ef4b2c1cfc3a4e9fa301d614af7095"
             DEVICE_NAME: "filmix-ci"
             DEVICE_FRIENDLY_NAME: "Filmix CI"
           packages:
             display:
               url: https://github.com/MaxGramser/homeassistant_espscreen
-              ref: dev
+              ref: b9c6a491e8ef4b2c1cfc3a4e9fa301d614af7095
               files: [packages/jc4880p443.yaml]
             filmix_plugin: !include ../plugin.yaml
           wifi:
