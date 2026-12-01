@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.38
+
+- Publish the JC4880P443 compatibility build based on screen firmware 0.69.0 and verified with ESPHome 2026.9.0. No Filmix runtime behavior changes from 0.1.37.
+
 ## 0.1.37
 
 - Publish a compatibility build for JC4880P443 using the screen firmware 0.69.0 source, verified with ESPHome 2026.9.0. No Filmix runtime behavior changes from 0.1.36.
