@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.32
+
+- Add detailed proxy TLS stage logging, MbedTLS error codes and internal-heap snapshots around TLS setup, handshake, writes and reads. Never log credentials, cookies or response contents.
+- Return explicit errors for TLS configuration and session setup failures instead of silently abandoning the request.
+
+
 ## 0.1.31
 
 - Prevent proxy TLS setup from entering MbedTLS when the largest contiguous internal heap block is below a conservative threshold; report a recoverable error instead of risking an allocator abort.
