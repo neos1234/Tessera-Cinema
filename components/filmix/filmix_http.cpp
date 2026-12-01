@@ -44,6 +44,7 @@ constexpr size_t MAX_REQUEST_COOKIE = 2048;
 constexpr size_t MAX_HEADERS = 48;
 constexpr size_t MAX_HEADER_BYTES = 4096;
 constexpr uint32_t REQUEST_TIMEOUT_MS = 15000;
+constexpr size_t MIN_TLS_INTERNAL_BLOCK = 160U * 1024U;
 
 void log_tls_memory(const char *stage) {
   const size_t free_bytes = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
@@ -51,6 +52,18 @@ void log_tls_memory(const char *stage) {
   ESP_LOGI(TAG, "stage=%s internal_free=%u largest_block=%u min_free=%u",
            stage, static_cast<unsigned>(free_bytes), static_cast<unsigned>(largest),
            static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
+}
+
+bool tls_memory_preflight(const char *stage) {
+  log_tls_memory(stage);
+  const size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  if (largest < MIN_TLS_INTERNAL_BLOCK) {
+    ESP_LOGE(TAG, "stage=%s result=skipped reason=internal_fragmentation largest_block=%u required=%u",
+             stage, static_cast<unsigned>(largest),
+             static_cast<unsigned>(MIN_TLS_INTERNAL_BLOCK));
+    return false;
+  }
+  return true;
 }
 
 void log_network_diagnostics() {
@@ -252,8 +265,9 @@ bool HttpTransport::refresh_proxy_list() {
 #endif
   esp_http_client_handle_t client = esp_http_client_init(&config);
   if (client == nullptr) { ESP_LOGE(TAG, "stage=proxy_list result=failed reason=http_client_init"); return false; }
-  const esp_err_t err = esp_http_client_perform(client);
-  const int status = esp_http_client_get_status_code(client);
+  const bool tls_ready = tls_memory_preflight("proxy_list_tls_preflight");
+  const esp_err_t err = tls_ready ? esp_http_client_perform(client) : ESP_ERR_NO_MEM;
+  const int status = tls_ready ? esp_http_client_get_status_code(client) : 0;
   const int transport_errno = esp_http_client_get_errno(client);
   ESP_LOGI(TAG, "stage=proxy_list_fetch esp_err=%s http_status=%d errno=%d bytes=%u overflow=%s",
            esp_err_to_name(err), status, transport_errno,
@@ -441,9 +455,12 @@ void HttpTransport::run() {
         esp_http_client_set_header(client, "X-Requested-With", request.x_requested_with.c_str());
       if (request.method == "POST")
         esp_http_client_set_post_field(client, request.body.data(), request.body.size());
-      const esp_err_t err = esp_http_client_perform(client);
-      result.status = esp_http_client_get_status_code(client);
-      if (context.overflow) {
+      const bool tls_ready = tls_memory_preflight("direct_tls_preflight");
+      const esp_err_t err = tls_ready ? esp_http_client_perform(client) : ESP_ERR_NO_MEM;
+      result.status = tls_ready ? esp_http_client_get_status_code(client) : 0;
+      if (!tls_ready) {
+        result.error = "Недостаточно непрерывной внутренней памяти для HTTPS";
+      } else if (context.overflow) {
         result.error = "Ответ Filmix превышает допустимый размер";
         result.body.clear();
         result.headers.clear();
