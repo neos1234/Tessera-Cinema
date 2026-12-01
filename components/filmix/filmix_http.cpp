@@ -603,6 +603,12 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
       break;
     }
     log_tls_memory("tls_after_cert_bundle");
+    // TLS setup can consume substantial internal RAM before the handshake.
+    // Re-check the largest block immediately before entering the allocator-heavy stage.
+    if (!tls_memory_preflight("proxy_tls_pre_ssl_setup")) {
+      response.error = "Недостаточно непрерывной внутренней памяти перед созданием TLS-сессии";
+      break;
+    }
     ESP_LOGI(TAG, "stage=tls_ssl_setup result=start");
     tls_ret = mbedtls_ssl_setup(&ssl, &conf);
     log_tls_memory("tls_after_ssl_setup");
@@ -622,6 +628,11 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
       break;
     }
     mbedtls_ssl_set_bio(&ssl,&sock,tls_send,tls_recv,nullptr);
+    // Certificate parsing and handshake setup may need another large internal block.
+    if (!tls_memory_preflight("proxy_tls_pre_handshake")) {
+      response.error = "Недостаточно непрерывной внутренней памяти перед TLS handshake";
+      break;
+    }
     ESP_LOGI(TAG, "stage=tls_handshake result=start");
     log_tls_memory("tls_before_handshake");
     int handshake;
