@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.34
+
+- Match TLS heap preflight and diagnostics to the exact `MALLOC_CAP_INTERNAL | MALLOC_CAP_DEFAULT` capability mask (`0x1800`) reported by the panel's failed 131073-byte allocation.
+- Include the matching ESP32-P4 ELF in CI artifacts so future abort PCs can be symbolicated against the exact build.
+
 ## 0.1.33
 
 - Add an internal-heap preflight before direct HTTPS requests and automatic proxy-list HTTPS fetches, matching the existing manual-proxy safeguard.
