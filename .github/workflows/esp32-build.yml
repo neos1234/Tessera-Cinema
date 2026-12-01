@@ -72,12 +72,21 @@ jobs:
           fi
           cp "$firmware_path" artifacts/filmix-jc4880p443.bin
           test -s artifacts/filmix-jc4880p443.bin
-          sha256sum artifacts/filmix-jc4880p443.bin
+
+          elf_path="$(find .ci/.esphome/build -type f -name firmware.elf -print -quit)"
+          if [ -z "$elf_path" ]; then
+            echo "ESPHome build completed but firmware.elf was not found."
+            find .ci/.esphome/build -maxdepth 8 -type f | sort
+            exit 1
+          fi
+          cp "$elf_path" artifacts/filmix-jc4880p443.elf
+          test -s artifacts/filmix-jc4880p443.elf
+          sha256sum artifacts/filmix-jc4880p443.bin artifacts/filmix-jc4880p443.elf
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
           name: filmix-jc4880p443-firmware
-          path: filmix-plugin/artifacts/filmix-jc4880p443.bin
+          path: filmix-plugin/artifacts/filmix-jc4880p443.bin\n            filmix-plugin/artifacts/filmix-jc4880p443.elf
           if-no-files-found: error
           retention-days: 30
