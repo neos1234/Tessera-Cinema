@@ -1,6 +1,6 @@
 # Filmix for Tessera
 
-**Current version: 0.1.31** · **Target: JC4880P443 (Spalnya2)**
+**Current version: 0.1.32** · **Target: JC4880P443 (Spalnya2)**
 
 A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; this repository is the standalone source used by Tessera's **Add with a link** flow.
 
@@ -36,6 +36,12 @@ A native Filmix plugin for Tessera touch screens. The plugin id is `filmix`; thi
 Credentials are part of the Filmix tile configuration in Screen Manager and are sent with the screen configuration. **The current manifest cannot request password masking**, because the catalog validator rejects the `secret` option for tile fields. Assume the Filmix password can be visible in the editor and protect access to Home Assistant and Screen Manager accordingly. If proxy authentication is configured, its password is also a regular text option and may be visible in the editor. The panel does not persist credentials in ESP32 NVS and does not ask the user to type them on the physical display. The Filmix client clears temporary credential and request-body buffers after starting the sign-in request. Session cookies and resolved stream URLs are kept in panel RAM. HTTPS requests are bounded and redirects are restricted to the Filmix origin. Home Assistant is used only to enumerate available media players and send the selected playback/control actions. The selected media player receives the resolved stream URL when playback is started.
 
 ## Changelog
+
+### 0.1.32
+- Add stage-by-stage TLS diagnostics and heap snapshots around MbedTLS setup, handshake, writes and reads; credentials and response contents are not logged.
+
+### 0.1.31
+- Skip proxy TLS setup when the largest contiguous internal heap block is below a conservative threshold.
 
 ### 0.1.30
 - Temporarily disable automatic proxy discovery for Filmix.
