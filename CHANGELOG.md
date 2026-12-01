@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.31
+
+- Prevent proxy TLS setup from entering MbedTLS when the largest contiguous internal heap block is below a conservative threshold; report a recoverable error instead of risking an allocator abort.
+
+
 ## 0.1.30
 
 - Temporarily disable automatic proxy discovery for Filmix.
