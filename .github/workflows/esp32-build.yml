@@ -87,7 +87,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: filmix-jc4880p443-firmware
-          path: filmix-plugin/artifacts/filmix-jc4880p443.bin
+          path: |
+            filmix-plugin/artifacts/filmix-jc4880p443.bin
             filmix-plugin/artifacts/filmix-jc4880p443.elf
           if-no-files-found: error
           retention-days: 30
