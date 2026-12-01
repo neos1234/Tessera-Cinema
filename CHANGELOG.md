@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.35
+
+- Add staged internal-memory preflight checks after TLS certificate setup and immediately before TLS handshake, so low-memory conditions fail gracefully with stage-specific diagnostics.
+
 ## 0.1.34
 
 - Match TLS heap preflight and diagnostics to the exact `MALLOC_CAP_INTERNAL | MALLOC_CAP_DEFAULT` capability mask (`0x1800`) reported by the panel's failed 131073-byte allocation.
