@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.33
+
+- Add an internal-heap preflight before direct HTTPS requests and automatic proxy-list HTTPS fetches, matching the existing manual-proxy safeguard.
+- Return a recoverable low-memory error instead of starting TLS when the largest internal block is below 160 KiB.
+
+
 ## 0.1.32
 
 - Add detailed proxy TLS stage logging, MbedTLS error codes and internal-heap snapshots around TLS setup, handshake, writes and reads. Never log credentials, cookies or response contents.
