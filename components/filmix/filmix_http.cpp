@@ -45,6 +45,14 @@ constexpr size_t MAX_HEADERS = 48;
 constexpr size_t MAX_HEADER_BYTES = 4096;
 constexpr uint32_t REQUEST_TIMEOUT_MS = 15000;
 
+void log_tls_memory(const char *stage) {
+  const size_t free_bytes = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  const size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  ESP_LOGI(TAG, "stage=%s internal_free=%u largest_block=%u min_free=%u",
+           stage, static_cast<unsigned>(free_bytes), static_cast<unsigned>(largest),
+           static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
+}
+
 void log_network_diagnostics() {
   ESP_LOGI(TAG, "network_diag connected=%s", esphome::network::is_connected() ? "yes" : "no");
   esp_netif_t *netif = esp_netif_get_default_netif();
@@ -533,13 +541,29 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
                static_cast<unsigned>(MIN_TLS_INTERNAL_BLOCK));
       break;
     }
-    if (mbedtls_ctr_drbg_seed(&ctr_drbg, mbedtls_entropy_func, &entropy,
-                              reinterpret_cast<const unsigned char *>("filmix-proxy"), 12) != 0) {
+    ESP_LOGI(TAG, "stage=tls_seed result=start");
+    int tls_ret = mbedtls_ctr_drbg_seed(&ctr_drbg, mbedtls_entropy_func, &entropy,
+                                        reinterpret_cast<const unsigned char *>("filmix-proxy"), 12);
+    log_tls_memory("tls_after_seed");
+    if (tls_ret != 0) {
+      char detail[128] = {};
+      mbedtls_strerror(tls_ret, detail, sizeof(detail));
       response.error = "Не удалось инициализировать TLS-генератор случайных чисел";
+      ESP_LOGE(TAG, "stage=tls_seed result=failed code=%d detail=%s", tls_ret, detail);
       break;
     }
-    if (mbedtls_ssl_config_defaults(&conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
-                                    MBEDTLS_SSL_PRESET_DEFAULT) != 0) break;
+    ESP_LOGI(TAG, "stage=tls_config_defaults result=start");
+    tls_ret = mbedtls_ssl_config_defaults(&conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
+                                          MBEDTLS_SSL_PRESET_DEFAULT);
+    log_tls_memory("tls_after_config_defaults");
+    if (tls_ret != 0) {
+      char detail[128] = {};
+      mbedtls_strerror(tls_ret, detail, sizeof(detail));
+      response.error = "Не удалось настроить TLS";
+      ESP_LOGE(TAG, "stage=tls_config_defaults result=failed code=%d detail=%s", tls_ret, detail);
+      break;
+    }
+    ESP_LOGI(TAG, "stage=tls_config_defaults result=ok");
     mbedtls_ssl_conf_rng(&conf, mbedtls_ctr_drbg_random, &ctr_drbg);
     // Ask the peer to use 4 KiB TLS records. This reduces the contiguous
     // internal-RAM requirement of the TLS input/output buffers on ESP32-P4.
@@ -550,15 +574,38 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
       break;
     }
     mbedtls_ssl_conf_authmode(&conf, MBEDTLS_SSL_VERIFY_REQUIRED);
-    if (esp_crt_bundle_attach(&conf) != ESP_OK) {
+    ESP_LOGI(TAG, "stage=tls_cert_bundle result=start");
+    const esp_err_t bundle_ret = esp_crt_bundle_attach(&conf);
+    if (bundle_ret != ESP_OK) {
       response.error = "Не удалось подключить сертификатный bundle";
+      ESP_LOGE(TAG, "stage=tls_cert_bundle result=failed code=%s", esp_err_to_name(bundle_ret));
       break;
     }
-    if (mbedtls_ssl_setup(&ssl, &conf) != 0 ||
-        mbedtls_ssl_set_hostname(&ssl, target_host.c_str()) != 0) break;
+    log_tls_memory("tls_after_cert_bundle");
+    ESP_LOGI(TAG, "stage=tls_ssl_setup result=start");
+    tls_ret = mbedtls_ssl_setup(&ssl, &conf);
+    log_tls_memory("tls_after_ssl_setup");
+    if (tls_ret != 0) {
+      char detail[128] = {};
+      mbedtls_strerror(tls_ret, detail, sizeof(detail));
+      response.error = "Не удалось создать TLS-сессию";
+      ESP_LOGE(TAG, "stage=tls_ssl_setup result=failed code=%d detail=%s", tls_ret, detail);
+      break;
+    }
+    tls_ret = mbedtls_ssl_set_hostname(&ssl, target_host.c_str());
+    if (tls_ret != 0) {
+      char detail[128] = {};
+      mbedtls_strerror(tls_ret, detail, sizeof(detail));
+      response.error = "Не удалось задать имя TLS-сервера";
+      ESP_LOGE(TAG, "stage=tls_hostname result=failed code=%d detail=%s", tls_ret, detail);
+      break;
+    }
     mbedtls_ssl_set_bio(&ssl,&sock,tls_send,tls_recv,nullptr);
+    ESP_LOGI(TAG, "stage=tls_handshake result=start");
+    log_tls_memory("tls_before_handshake");
     int handshake;
     do { handshake=mbedtls_ssl_handshake(&ssl); } while(handshake==MBEDTLS_ERR_SSL_WANT_READ||handshake==MBEDTLS_ERR_SSL_WANT_WRITE);
+    log_tls_memory("tls_after_handshake");
     if (handshake != 0) {
       char detail[128] = {};
       mbedtls_strerror(handshake, detail, sizeof(detail));
@@ -578,16 +625,25 @@ bool HttpTransport::run_via_proxy(const HttpRequest &request, HttpResponse &resp
     if(!request.x_requested_with.empty())outgoing+="X-Requested-With: "+request.x_requested_with+"\r\n";
     if(request.method=="POST")outgoing+="Content-Length: "+std::to_string(request.body.size())+"\r\n";
     outgoing+="\r\n"+request.body;
+    ESP_LOGI(TAG, "stage=tls_write bytes=%u", static_cast<unsigned>(outgoing.size()));
     size_t sent=0;
     while(sent<outgoing.size()){const int n=mbedtls_ssl_write(&ssl,reinterpret_cast<const unsigned char*>(outgoing.data()+sent),outgoing.size()-sent);
-      if(n>0)sent+=static_cast<size_t>(n);else if(n!=MBEDTLS_ERR_SSL_WANT_READ&&n!=MBEDTLS_ERR_SSL_WANT_WRITE){response.error="Не удалось отправить HTTPS-запрос через прокси";break;}}
+      if(n>0)sent+=static_cast<size_t>(n);else if(n!=MBEDTLS_ERR_SSL_WANT_READ&&n!=MBEDTLS_ERR_SSL_WANT_WRITE){
+        char detail[128] = {}; mbedtls_strerror(n, detail, sizeof(detail));
+        response.error="Не удалось отправить HTTPS-запрос через прокси";
+        ESP_LOGE(TAG, "stage=tls_write result=failed code=%d detail=%s sent=%u", n, detail, static_cast<unsigned>(sent));
+        break;
+      }}
+    if (response.error.empty()) ESP_LOGI(TAG, "stage=tls_write result=ok sent=%u", static_cast<unsigned>(sent));
     if(!response.error.empty())break;
     std::string raw; raw.reserve(8192); char buffer[4096];
+    ESP_LOGI(TAG, "stage=tls_read result=start");
     while(raw.size()<=MAX_BODY+MAX_HEADER_BYTES){const int n=mbedtls_ssl_read(&ssl,reinterpret_cast<unsigned char*>(buffer),sizeof(buffer));
-      if(n>0){if(raw.size()+static_cast<size_t>(n)>MAX_BODY+MAX_HEADER_BYTES){response.error="Ответ Filmix превышает допустимый размер";break;}raw.append(buffer,static_cast<size_t>(n));}
+      if(n>0){if(raw.size()+static_cast<size_t>(n)>MAX_BODY+MAX_HEADER_BYTES){response.error="Ответ Filmix превышает допустимый размер";ESP_LOGE(TAG, "stage=tls_read result=overflow");break;}raw.append(buffer,static_cast<size_t>(n));}
       else if(n==0||n==MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY)break;
       else if(n==MBEDTLS_ERR_SSL_WANT_READ||n==MBEDTLS_ERR_SSL_WANT_WRITE)continue;
-      else{response.error="Ошибка чтения HTTPS через прокси";break;}}
+      else{char detail[128] = {}; mbedtls_strerror(n, detail, sizeof(detail)); response.error="Ошибка чтения HTTPS через прокси"; ESP_LOGE(TAG, "stage=tls_read result=failed code=%d detail=%s bytes=%u", n, detail, static_cast<unsigned>(raw.size())); break;}}
+    ESP_LOGI(TAG, "stage=tls_read result=complete bytes=%u", static_cast<unsigned>(raw.size()));
     if (response.error.empty() && !parse_http_response(raw, response))
       response.error = "HTTP Filmix: некорректный или неполный ответ";
     if (response.error.empty())
