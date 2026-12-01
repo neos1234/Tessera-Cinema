@@ -27,13 +27,13 @@ jobs:
           mkdir -p .ci
           cat > .ci/jc4880p443.yaml <<'YAML'
           substitutions:
-            GITHUB_REF: "312863ef71df9cea42e2e997bc0c3c029176b8e4"
+            GITHUB_REF: "b9c6a491e8ef4b2c1cfc3a4e9fa301d614af7095"
             DEVICE_NAME: "filmix-ci"
             DEVICE_FRIENDLY_NAME: "Filmix CI"
           packages:
             display:
               url: https://github.com/MaxGramser/homeassistant_espscreen
-              ref: 312863ef71df9cea42e2e997bc0c3c029176b8e4
+              ref: b9c6a491e8ef4b2c1cfc3a4e9fa301d614af7095
               files: [packages/jc4880p443.yaml]
             filmix_plugin: !include ../plugin.yaml
           wifi:
