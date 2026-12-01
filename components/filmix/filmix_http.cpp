@@ -422,7 +422,7 @@ void HttpTransport::run() {
   } else if (valid_proxy(proxy_)) {
     ESP_LOGI(TAG, "stage=proxy_start host=%s port=%u", proxy_.host.c_str(),
              static_cast<unsigned>(proxy_.port));
-    if (!run_via_proxy(request, result) && result.error.empty()) result.error = "Прокси: неизвестная ошибка";
+    if (!run_https(request, result) && result.error.empty()) result.error = "HTTPS: неизвестная ошибка";
     if (result.error.empty())
       ESP_LOGI(TAG, "stage=request result=ok http_status=%d", result.status);
     else
@@ -452,7 +452,7 @@ void HttpTransport::run() {
 
 bool HttpTransport::run_https(const HttpRequest &request, HttpResponse &response) {
 #if !CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
-  response.error = "Для HTTPS-прокси нужен сертификатный bundle"; return false;
+  response.error = "Для HTTPS нужен сертификатный bundle"; return false;
 #else
   std::string target_host, target_path;
   if (!parse_https_url(request.url, target_host, target_path)) { response.error = "Недопустимый HTTPS-адрес"; return false; }
